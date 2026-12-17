@@ -7,7 +7,7 @@ url = "https://repo.yyyywaiwai.com/"
 name = "yyyywaiwai Repo"
 maintainer = "yyyywaiwai"
 github = "yyyywaiwai/yyyywaiwai-jbrepo"
-tint = "#007aff"
+tint = "#12b8a6"
 
 # Architectures accepted on ingest. iphoneos-arm64 = rootless,
 # iphoneos-arm64e = roothide, iphoneos-arm = rootful.

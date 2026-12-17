@@ -25,9 +25,11 @@ A published version is never replaced: importing a different file with the same 
 | `packages/<id>/releases/*.json` | Written on import: source, tag, date, release notes and files of each version |
 | `debs/<id>/*.deb` | Written on import: the published packages |
 | `site/` | Static files: stylesheet, script, icons |
-| `scripts/jbrepo.py` | `build`, `ingest`, `sync` and `add` |
+| `scripts/jbrepo.py` | `build`, `og`, `ingest`, `sync` and `add` |
 
 `build` generates `Packages` (plain, `.gz`, `.bz2`, `.xz`, `.zst`), `Release`, `sileo-featured.json`, the home page, and for each package an HTML depiction (`depictions/<id>/`) and a Sileo native depiction (`depictions/<id>/sileo.json`).
+
+`og` draws, with Chrome, the pictures shown when a link is shared (`packages/<id>/og.png` and `site/og.png`). For a package without one, the build draws it when Chrome is available and otherwise uses the banner or the icon.
 
 ## Adding a tweak
 
@@ -63,3 +65,11 @@ python3 -m http.server -d _site 8000
 Links inside the APT index and the Sileo depictions point to `url` in `repo.toml`; the HTML pages use relative links and work locally. Append `?lang=en` or `?lang=ja` to a page URL to choose the language.
 
 Requires Python 3.11 or later and `dpkg-deb`; `ingest` and `sync` also need an authenticated `gh`.
+
+## License
+
+The code of this repository (`scripts/`, `.github/`, `site/` and the configuration files) is released under the [MIT License](LICENSE). It does not cover:
+
+- the packages in `debs/`, which are distributed under the licenses of their own projects;
+- `packages/`, the descriptions, icons, screenshots and preview pictures of each package, which belong to that package's project;
+- `site/icons/sileo.png` and `site/icons/zebra.png`, the app icons of Sileo and Zebra, which belong to those projects.

@@ -25,9 +25,11 @@
 | `packages/<id>/releases/*.json` | 取り込み時に書き込み: 各バージョンの送信元、タグ、日付、リリースノート、ファイル |
 | `debs/<id>/*.deb` | 取り込み時に書き込み: 公開中のパッケージ |
 | `site/` | 静的ファイル: スタイルシート、スクリプト、アイコン |
-| `scripts/jbrepo.py` | `build`・`ingest`・`sync`・`add` |
+| `scripts/jbrepo.py` | `build`・`og`・`ingest`・`sync`・`add` |
 
 `build` は `Packages`（無圧縮・`.gz`・`.bz2`・`.xz`・`.zst`）、`Release`、`sileo-featured.json`、トップページと、パッケージごとの HTML depiction（`depictions/<id>/`）と Sileo ネイティブ depiction（`depictions/<id>/sileo.json`）を生成します。
+
+`og` は、リンクを共有したときに表示するプレビュー画像（`packages/<id>/og.png` と `site/og.png`）を Chrome で描きます。画像がないパッケージは、Chrome が使えればビルド時に描き、使えなければバナーかアイコンを使います。
 
 ## tweak を追加する
 
@@ -63,3 +65,11 @@ python3 -m http.server -d _site 8000
 APT インデックスと Sileo depiction 内のリンクは `repo.toml` の `url` を指します。HTML ページは相対リンクなのでローカルでも動きます。ページの URL に `?lang=en` または `?lang=ja` を付けると表示言語を指定できます。
 
 Python 3.11 以降と `dpkg-deb` が必要です。`ingest` と `sync` には認証済みの `gh` も必要です。
+
+## ライセンス
+
+このリポジトリのコード（`scripts/`、`.github/`、`site/` と設定ファイル）は [MIT License](LICENSE) で公開しています。次のものは対象外です。
+
+- `debs/` のパッケージ。それぞれのプロジェクトのライセンスで配布しています。
+- `packages/` にある各パッケージの説明、アイコン、スクリーンショット、プレビュー画像。各パッケージのプロジェクトに属します。
+- `site/icons/sileo.png` と `site/icons/zebra.png`。Sileo と Zebra のアプリアイコンで、それぞれのプロジェクトに属します。

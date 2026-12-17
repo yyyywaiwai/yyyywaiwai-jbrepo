@@ -2,6 +2,7 @@
 """Maintain the APT repository in this directory.
 
   build   Generate the static site (APT index, depictions, web pages).
+  og      Draw the link-preview cards with Chrome.
   ingest  Import the .deb files of a GitHub release of a registered source.
   sync    Ingest the latest release of every registered source when it is new.
   add     Import a local .deb file.
@@ -13,6 +14,7 @@ are needed. Run from anywhere: paths are resolved from this file.
 from __future__ import annotations
 
 import argparse
+import base64
 import bz2
 import dataclasses
 import datetime as dt
@@ -38,6 +40,7 @@ DEBS = ROOT / "debs"
 PACKAGES = ROOT / "packages"
 SITE = ROOT / "site"
 LANGS = ("en", "ja")
+OUTPUT_DIR: Path | None = None  # set by build(), for cards drawn into the output
 
 PACKAGE_RE = re.compile(r"^[a-z0-9][a-z0-9+.-]+$")
 VERSION_RE = re.compile(r"^(?:[0-9]+:)?[0-9][A-Za-z0-9.+~-]*$")
@@ -616,6 +619,118 @@ def screenshot_attrs(pkg: "Package", file: str) -> str:
     return f'class="{"landscape" if w > h else "portrait"}" width="{w}" height="{h}" style="aspect-ratio: {w} / {h}"'
 
 
+OG_SIZE = (1200, 630)
+CHROME_CANDIDATES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
+                     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+
+
+def find_chrome() -> str | None:
+    for name in [os.environ.get("CHROME", "")] + list(CHROME_CANDIDATES):
+        if name and (shutil.which(name) or Path(name).is_file()):
+            return shutil.which(name) or name
+    return None
+
+
+def data_uri(path: Path) -> str:
+    kind = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml"}[path.suffix.lower()]
+    return f"data:{kind};base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+def card_html(title: str, subtitle: str, icon: Path, tint: str, footer: str) -> str:
+    """1200x630 link-preview card: icon, name, tagline and the repository URL."""
+    size = max(52, min(84, int(640 / (max(len(title), 1) * 0.56))))
+    squircle = data_uri(SITE / "squircle.svg")
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html, body {{ margin: 0; width: 1200px; height: 630px; overflow: hidden; }}
+body {{ font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Inter, "Noto Sans", "DejaVu Sans", sans-serif;
+  background: radial-gradient(1000px 640px at 88% 0%, color-mix(in srgb, {tint} 24%, white), white 72%); }}
+.card {{ position: absolute; inset: 0 0 80px; display: flex; align-items: center; gap: 64px; padding: 0 96px; }}
+.shadow {{ flex: none; filter: drop-shadow(0 22px 44px rgba(0, 0, 0, 0.18)); }}
+.icon {{ width: 300px; height: 300px; -webkit-mask: url("{squircle}") center / 100% 100% no-repeat;
+  mask: url("{squircle}") center / 100% 100% no-repeat; }}
+.icon img {{ display: block; width: 100%; height: 100%; }}
+h1 {{ margin: 0; color: #000; font-size: {size}px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }}
+p {{ margin: 22px 0 0; color: rgba(60, 60, 67, 0.78); font-size: 38px; line-height: 1.3; font-weight: 500; }}
+.foot {{ position: absolute; left: 96px; bottom: 58px; display: flex; align-items: center; gap: 16px;
+  color: rgba(60, 60, 67, 0.72); font-size: 30px; font-weight: 600; }}
+.foot img {{ width: 46px; height: 46px; border-radius: 11px; }}
+</style></head><body>
+<div class="card"><div class="shadow"><div class="icon"><img src="{data_uri(icon)}" alt=""></div></div>
+<div><h1>{e(title)}</h1><p>{e(subtitle)}</p></div></div>
+<div class="foot"><img src="{data_uri(SITE / "CydiaIcon.png")}" alt="">{e(footer)}</div>
+</body></html>"""
+
+
+def render_card(html_text: str, out: Path, chrome: str) -> bool:
+    with tempfile.TemporaryDirectory(prefix="jbrepo-og-") as tmp:
+        page = Path(tmp) / "card.html"
+        page.write_text(html_text)
+        shot = Path(tmp) / "card.png"
+        subprocess.run([chrome, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+                        f"--user-data-dir={tmp}/profile", f"--window-size={OG_SIZE[0]},{OG_SIZE[1]}",
+                        f"--screenshot={shot}", page.as_uri()], capture_output=True, timeout=120)
+        if not shot.is_file() or image_size(shot) != OG_SIZE:
+            return False
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(shot, out)
+    return True
+
+
+def repo_card(repo: dict) -> str:
+    host = urllib.parse.urlsplit(repo["url"]).netloc
+    return card_html(repo["name"], (repo.get("en") or {}).get("description", ""), SITE / "CydiaIcon.png",
+                     repo.get("tint") or "#007aff", host)
+
+
+def package_card(repo: dict, pkg: "Package") -> str | None:
+    if not pkg.has("icon"):
+        return None
+    host = urllib.parse.urlsplit(repo["url"]).netloc
+    return card_html(pkg.name, pkg.text("en", "tagline"), PACKAGES / pkg.pid / pkg.meta["icon"],
+                     pkg.meta.get("tint") or repo.get("tint") or "#007aff", host)
+
+
+def make_cards(force: bool) -> list[str]:
+    """Write packages/<id>/og.png and site/og.png for link previews."""
+    chrome = find_chrome()
+    if not chrome:
+        raise RepoError("Chrome or Chromium is needed to draw the preview cards (set CHROME to its path)")
+    repo, packages = collect()
+    jobs = [(SITE / "og.png", repo_card(repo))]
+    jobs += [(PACKAGES / pkg.pid / "og.png", package_card(repo, pkg)) for pkg in packages]
+    made = []
+    for out, html_text in jobs:
+        if html_text is None or (out.exists() and not force):
+            continue
+        if not render_card(html_text, out, chrome):
+            raise RepoError(f"could not draw {out.relative_to(ROOT)}")
+        made.append(out.relative_to(ROOT).as_posix())
+        log(f"drew {out.relative_to(ROOT)}")
+    return made
+
+
+def og_meta(url: str, site_name: str, title: str, description: str, image: str | None,
+            size: tuple[int, int] | None, alt: str) -> str:
+    """Open Graph and Twitter tags, so links unfurl with a picture in Discord, X and others."""
+    tags = [
+        f'<link rel="canonical" href="{e(url)}">',
+        '<meta property="og:type" content="website">',
+        f'<meta property="og:site_name" content="{e(site_name)}">',
+        f'<meta property="og:title" content="{e(title)}">',
+        f'<meta property="og:description" content="{e(description)}">',
+        f'<meta property="og:url" content="{e(url)}">',
+    ]
+    large = bool(size and size[0] >= 600 and size[0] > size[1])
+    if image:
+        tags.append(f'<meta property="og:image" content="{e(image)}">')
+        if size:
+            tags += [f'<meta property="og:image:width" content="{size[0]}">',
+                     f'<meta property="og:image:height" content="{size[1]}">']
+        tags.append(f'<meta property="og:image:alt" content="{e(alt)}">')
+    tags.append(f'<meta name="twitter:card" content="{"summary_large_image" if large else "summary"}">')
+    return "\n".join(tags) + "\n"
+
+
 def human_size(n: int) -> str:
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1000 or unit == "GB":
@@ -679,7 +794,7 @@ HEAD = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title>
 <meta name="description" content="{description}">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+{meta}<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{root}favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="{root}apple-touch-icon.png">
@@ -827,7 +942,13 @@ def render_index(repo: dict, packages: list[Package]) -> str:
     links = [f'<a href="https://github.com/{e(github)}">GitHub</a>'] if github else []
     links += ['<a href="Packages">Packages</a>', '<a href="Release">Release</a>']
     title = app_icon("CydiaIcon.png", 36)
-    return HEAD.format(title=e(repo["name"]), description=e(desc["en"]), root="", body_class="home",
+    if (SITE / "og.png").is_file():
+        image, image_size_ = url + "og.png", image_size(SITE / "og.png")
+    else:
+        image, image_size_ = url + "CydiaIcon.png", image_size(SITE / "CydiaIcon.png")
+    meta = og_meta(url, repo["name"], repo["name"], " / ".join(d for d in (desc["en"], desc["ja"]) if d),
+                   image, image_size_, repo["name"])
+    return HEAD.format(title=e(repo["name"]), description=e(desc["en"]), meta=meta, root="", body_class="home",
                        body_style="") + navbar(title=title) + f"""<main class="content">
   <header class="product">
     {app_icon("CydiaIcon.png", 118)}
@@ -1027,9 +1148,25 @@ def render_depiction(repo: dict, pkg: Package, others: list[Package]) -> str:
         hero = f'<div class="hero"><img src="{e(pkg.meta["banner"])}" alt=""></div>'
     else:
         hero = '<div class="hero-spacer"></div>'
+    page = url_of(repo, "depictions", pkg.pid) + "/"
+    image = size = None
+    drawn = OUTPUT_DIR / "depictions" / pkg.pid / "og.png" if OUTPUT_DIR else None
+    for candidate in ("og.png", pkg.meta.get("banner") if pkg.has("banner") else None,
+                      pkg.meta.get("icon") if pkg.has("icon") else None):
+        if not candidate:
+            continue
+        source = PACKAGES / pkg.pid / candidate
+        if not source.is_file() and candidate == "og.png" and drawn and drawn.is_file():
+            source = drawn
+        if source.is_file():
+            image, size = page + urllib.parse.quote(candidate), image_size(source)
+            break
+    taglines = [pkg.text("en", "tagline"), pkg.text("ja", "tagline")]
+    meta = og_meta(page, repo["name"], pkg.name, " / ".join(dict.fromkeys(t for t in taglines if t)), image, size,
+                   pkg.name)
     back = f'<a class="glass glass-button" href="../../" aria-label="{e(repo["name"])}">{SYM_BACK}</a>'
     return HEAD.format(title=f"{e(pkg.name)} · {e(repo['name'])}", description=e(pkg.text("en", "tagline")),
-                       root="../../", body_class="depiction" + (" has-hero" if pkg.has("banner") else ""),
+                       meta=meta, root="../../", body_class="depiction" + (" has-hero" if pkg.has("banner") else ""),
                        body_style=f' style="--tint: {e(tint)}"') \
         + navbar(back, package_icon(pkg, "", 36), install_button(pkg, "../../", "filled nav-get")) + f"""{hero}
 <main class="content">
@@ -1183,6 +1320,8 @@ def release_file(repo: dict, files: dict[str, bytes]) -> str:
 
 
 def build(out: Path) -> None:
+    global OUTPUT_DIR
+    OUTPUT_DIR = out
     repo, packages = collect()
     if out.exists():
         shutil.rmtree(out)
@@ -1198,6 +1337,10 @@ def build(out: Path) -> None:
         if source_dir.is_dir():
             shutil.copytree(source_dir, dest, ignore=shutil.ignore_patterns("*.toml", "releases"))
         dest.mkdir(parents=True, exist_ok=True)
+        if not (PACKAGES / pkg.pid / "og.png").is_file() and (chrome := find_chrome()):
+            card = package_card(repo, pkg)
+            if card and render_card(card, dest / "og.png", chrome):
+                log(f"drew {dest.relative_to(out)}/og.png")
         (dest / "index.html").write_text(render_depiction(repo, pkg, [p for p in packages if p is not pkg]))
         write_json(dest / "sileo.json", sileo_depiction(repo, pkg))
 
@@ -1239,6 +1382,8 @@ def main() -> int:
     p.add_argument("--summary", help="append one line per change to this file")
     p = sub.add_parser("sync", help="ingest new releases of every registered source")
     p.add_argument("--summary")
+    p = sub.add_parser("og", help="draw the link-preview cards (packages/<id>/og.png, site/og.png)")
+    p.add_argument("--force", action="store_true", help="redraw existing cards")
     p = sub.add_parser("add", help="import a local .deb")
     p.add_argument("deb", type=Path)
     p.add_argument("--notes", help="release notes (markdown)")
@@ -1251,6 +1396,8 @@ def main() -> int:
             write_summary(args.summary, ingest(args.source, args.tag or None, args.force))
         elif args.command == "sync":
             write_summary(args.summary, sync())
+        elif args.command == "og":
+            write_summary(None, make_cards(args.force))
         elif args.command == "add":
             write_summary(None, add_local(args.deb.resolve(), args.notes, args.force))
     except RepoError as error:

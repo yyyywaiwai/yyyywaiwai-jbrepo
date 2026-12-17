@@ -651,7 +651,7 @@ HEAD = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title>
 <meta name="description" content="{description}">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{root}favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{root}apple-touch-icon.png">
@@ -664,7 +664,7 @@ HEAD = """<!DOCTYPE html>
   if (l !== "en" && l !== "ja") {{
     l = ((navigator.languages && navigator.languages[0]) || navigator.language || "en").toLowerCase().indexOf("ja") === 0 ? "ja" : "en";
   }}
-  d.setAttribute("data-lang", l); d.lang = l;
+  d.setAttribute("data-lang", l); d.lang = l; d.classList.add("js");
 }})();
 </script>
 <script src="{root}app.js" defer></script>
@@ -675,31 +675,39 @@ HEAD = """<!DOCTYPE html>
 # SF Symbols-like glyphs, drawn inline so they follow the text color.
 SYM_CHEVRON = ('<svg class="sym chevron" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.6 1.6 6.4 7l-4.8 5.4" '
                'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+SYM_CHEVRON_DOWN = ('<svg class="sym chevron-down" viewBox="0 0 14 8" aria-hidden="true"><path d="M1.5 1.5 7 6.5l5.5-5" '
+                    'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 SYM_BACK = ('<svg class="sym back" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" '
-            'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+            'stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 SYM_EXTERNAL = ('<svg class="sym external" viewBox="0 0 14 14" aria-hidden="true"><path d="M4.5 2.5h7v7M11.2 2.8 2.6 11.4" '
                 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>')
-SYM_CHECK = ('<svg class="sym check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.6l3.2 3.1L13 4.6" fill="none" '
-             'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>')
-SYM_PERSON = ('<svg class="sym person" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="none" '
-              'stroke="currentColor" stroke-width="2"/><path d="M4 20.5c.6-4 3.9-6.3 8-6.3s7.4 2.3 8 6.3" fill="none" '
-              'stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>')
+SYM_PERSON = ('<svg class="sym glyph" viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="1.5" width="23" height="23" rx="5" '
+              'fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="10.5" r="3.6" fill="currentColor"/>'
+              '<path d="M6.5 20.5c.9-3.3 3.4-5 6.5-5s5.6 1.7 6.5 5" fill="currentColor"/></svg>')
+SYM_CATEGORY = ('<svg class="sym glyph" viewBox="0 0 26 26" aria-hidden="true"><g fill="none" stroke="currentColor" '
+                'stroke-width="2"><rect x="2" y="2" width="9.5" height="9.5" rx="2.6"/><rect x="14.5" y="2" width="9.5" '
+                'height="9.5" rx="2.6"/><rect x="2" y="14.5" width="9.5" height="9.5" rx="2.6"/><rect x="14.5" y="14.5" '
+                'width="9.5" height="9.5" rx="2.6"/></g></svg>')
+SYM_PHONE = ('<svg class="sym phone" viewBox="0 0 14 22" aria-hidden="true"><rect x="1" y="1" width="12" height="20" rx="2.6" '
+             'fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.2 3.2h3.6" stroke="currentColor" '
+             'stroke-width="1.6" stroke-linecap="round"/></svg>')
 
-SEGMENTED = """<div class="segmented" role="group" aria-label="Language">
-      <button type="button" data-set-lang="en">EN</button><button type="button" data-set-lang="ja">日本語</button>
-    </div>"""
+SEGMENTED = """<div class="segmented glass" role="group" aria-label="Language">
+        <button type="button" data-set-lang="en">EN</button><button type="button" data-set-lang="ja">日本語</button>
+      </div>"""
 
 
-def navbar(title: str, leading: str = "") -> str:
-    return f"""<nav class="navbar">
+def navbar(leading: str = "", title: str = "", trailing: str = "") -> str:
+    return f"""<header class="navbar">
   <div class="navbar-inner">
     <div class="navbar-leading">{leading}</div>
     <div class="navbar-title" aria-hidden="true">{title}</div>
     <div class="navbar-trailing">
-    {SEGMENTED}
+      {SEGMENTED}
+      {trailing}
     </div>
   </div>
-</nav>
+</header>
 """
 
 
@@ -708,62 +716,74 @@ def app_icon(src: str, size: int, cls: str = "") -> str:
             f'width="{size}" height="{size}" loading="lazy"></span>')
 
 
+def package_icon(pkg: Package, prefix: str, size: int) -> str:
+    if pkg.has("icon"):
+        return app_icon(prefix + pkg.meta["icon"], size)
+    return f'<span class="app-icon placeholder" style="--size: {size}px"></span>'
+
+
+def get_button(pkg: Package, cls: str = "gray") -> str:
+    return f'<a class="capsule {cls}" href="sileo://package/{e(pkg.pid)}">{i18n("Get", "入手")}</a>'
+
+
+def app_rows(packages: list[Package], prefix: str) -> str:
+    """App Store style rows: icon, name, subtitle and a Get button."""
+    rows = []
+    for pkg in packages:
+        rows.append(f"""<li class="app-row">
+          <a class="app-row-link" href="{prefix}depictions/{e(pkg.pid)}/">
+            {package_icon(pkg, f"{prefix}depictions/{pkg.pid}/", 64)}
+            <span class="app-row-text">
+              <span class="app-row-title">{e(pkg.name)}</span>
+              <span class="app-row-subtitle">{i18n(e(pkg.text('en', 'tagline')), e(pkg.text('ja', 'tagline')))}</span>
+            </span>
+          </a>
+          {get_button(pkg)}
+        </li>""")
+    return f'<ul class="app-list">{"".join(rows)}</ul>'
+
+
 def render_index(repo: dict, packages: list[Package]) -> str:
     url = repo["url"]
     desc = {lang: (repo.get(lang) or {}).get("description", "") for lang in LANGS}
-    rows = []
-    for pkg in packages:
-        icon = app_icon(f"depictions/{pkg.pid}/{pkg.meta['icon']}", 60) if pkg.has("icon") \
-            else '<span class="app-icon placeholder" style="--size: 60px"></span>'
-        latest = pkg.latest.control["Version"]
-        date = pkg.date(latest)
-        rows.append(f"""<li><a class="row package-row" href="depictions/{e(pkg.pid)}/">
-          {icon}
-          <span class="row-text">
-            <span class="row-title">{e(pkg.name)}</span>
-            <span class="row-subtitle">{i18n(e(pkg.text('en', 'tagline')), e(pkg.text('ja', 'tagline')))}</span>
-            <span class="row-caption">{e(latest)} · {e(jailbreak_short(pkg))}{(' · ' + e(date)) if date else ''}</span>
-          </span>
-          {SYM_CHEVRON}
-        </a></li>""")
-    packages_html = f'<ul class="list package-list">{"".join(rows)}</ul>' if rows else \
-        f'<div class="list"><p class="row empty">{i18n("No packages yet.", "まだパッケージはありません。")}</p></div>'
+    by_date = sorted(packages, key=lambda p: p.date(p.latest.control["Version"]), reverse=True)
+    by_name = sorted(packages, key=lambda p: p.name.lower())
+    shelves = ""
+    if packages:
+        shelves = f"""<section class="section shelf">
+    <h2 class="section-title">{i18n("Latest Releases", "最新リリース")}</h2>
+    {app_rows(by_date[:3], "")}
+  </section>
+  <section class="section shelf">
+    <h2 class="section-title">{i18n("Packages", "パッケージ")}</h2>
+    {app_rows(by_name, "")}
+  </section>"""
+    else:
+        shelves = f'<p class="empty">{i18n("No packages yet.", "まだパッケージはありません。")}</p>'
     github = repo.get("github")
     links = [f'<a href="https://github.com/{e(github)}">GitHub</a>'] if github else []
     links += ['<a href="Packages">Packages</a>', '<a href="Release">Release</a>']
+    title = app_icon("CydiaIcon.png", 36)
     return HEAD.format(title=e(repo["name"]), description=e(desc["en"]), root="", body_class="home",
-                       body_style="") + navbar(e(repo["name"])) + f"""<main class="content">
-  <header class="profile">
-    {app_icon("CydiaIcon.png", 88)}
-    <h1 data-large-title>{e(repo['name'])}</h1>
-    <p class="subtitle">{i18n(e(desc['en']), e(desc['ja']))}</p>
-  </header>
-
-  <section class="group" aria-labelledby="source-header">
-    <h2 class="group-header" id="source-header">{i18n("Source", "ソース")}</h2>
-    <div class="list">
-      <div class="row url-row">
-        <span class="row-title url" translate="no">{e(url)}</span>
-        <button type="button" class="text-button" data-copy="{e(url)}">
-          <span class="copy-idle">{i18n("Copy", "コピー")}</span>
-          <span class="copy-done">{SYM_CHECK}{i18n("Copied", "コピー済み")}</span>
-        </button>
+                       body_style="") + navbar(title=title) + f"""<main class="content">
+  <header class="product">
+    {app_icon("CydiaIcon.png", 118)}
+    <div class="product-text">
+      <h1 data-large-title>{e(repo['name'])}</h1>
+      <p class="subtitle">{i18n(e(desc['en']), e(desc['ja']))}</p>
+      <div class="product-actions">
+        <a class="capsule filled large" href="sileo://source/{e(url)}">{i18n("Add to Sileo", "Sileo に追加")}</a>
+        <a class="capsule gray large" href="zbra://sources/add/{e(url)}">Zebra</a>
       </div>
-      <a class="row action-row" href="sileo://source/{e(url)}">
-        <span class="row-title">{i18n("Add to Sileo", "Sileo に追加")}</span>{SYM_EXTERNAL}
-      </a>
-      <a class="row action-row" href="zbra://sources/add/{e(url)}">
-        <span class="row-title">{i18n("Add to Zebra", "Zebra に追加")}</span>{SYM_EXTERNAL}
-      </a>
     </div>
-    <p class="group-footer">{i18n("For other package managers, copy the URL and add it as a source.",
-                                  "その他のパッケージマネージャーでは、URL をコピーしてソースに追加してください。")}</p>
-  </section>
-
-  <section class="group" aria-labelledby="packages-header">
-    <h2 class="group-header" id="packages-header">{i18n("Packages", "パッケージ")}</h2>
-    {packages_html}
-  </section>
+  </header>
+  <div class="notice">
+    <p class="notice-text" translate="no">{e(url)}</p>
+    <button type="button" class="notice-link" data-copy="{e(url)}">
+      <span class="copy-idle">{i18n("Copy URL", "URL をコピー")}</span><span class="copy-done">{i18n("Copied", "コピーしました")}</span>
+    </button>
+  </div>
+  {shelves}
 </main>
 <footer class="footer">
   <p>{i18n("Built by GitHub Actions from public source repositories.",
@@ -781,7 +801,13 @@ def dependencies(pkg: Package) -> str:
     return ", ".join(re.sub(r"\s+", " ", d) for d in deps if not d.startswith("firmware"))
 
 
-def render_depiction(repo: dict, pkg: Package) -> str:
+def clamp(content: str, lines: int = 3) -> str:
+    """Text cut after a few lines with a "more" button, like the App Store."""
+    return (f'<div class="clamp" style="--lines: {lines}">{content}'
+            f'<button type="button" class="more" hidden>{i18n("more", "さらに表示")}</button></div>')
+
+
+def render_depiction(repo: dict, pkg: Package, others: list[Package]) -> str:
     latest = pkg.latest
     version = latest.control["Version"]
     tint = pkg.meta.get("tint") or repo.get("tint") or "#007aff"
@@ -789,21 +815,11 @@ def render_depiction(repo: dict, pkg: Package) -> str:
     date = pkg.date(version)
     size_value, _, size_unit = human_size(latest.size).partition(" ")
     author = re.sub(r"\s*<[^>]*>", "", latest.control.get("Author") or latest.control.get("Maintainer") or "")
+    section = latest.control.get("Section", "")
     archs = latest_archs(pkg)
 
-    min_ios = re.search(r"firmware\s*\(\s*>=\s*([0-9.]+)\s*\)", latest.control.get("Depends", ""))
-    compat_custom = (pkg.meta.get("en") or {}).get("compatibility")
-    stats = [
-        (i18n("Version", "バージョン"), e(version), e(date) if date else "&nbsp;"),
-        (i18n("Compatibility", "対応 iOS"),
-         e(compat_custom) if compat_custom or not min_ios else e(min_ios.group(1)) + "+", "iOS"),
-        (i18n("Jailbreak", "脱獄環境"), e(jailbreak_short(pkg)), e(", ".join(archs))),
-        (i18n("Size", "サイズ"), e(size_value), e(size_unit)),
-    ]
-    if author:
-        stats.append((i18n("Developer", "開発者"), SYM_PERSON, e(author)))
-    stats_html = "".join(f'<li><span class="stat-caption">{c}</span><span class="stat-value">{v}</span>'
-                         f'<span class="stat-sub">{s}</span></li>' for c, v, s in stats)
+    def both(key: str) -> str:
+        return i18n(e(pkg.text("en", key)), e(pkg.text("ja", key)))
 
     def notes_html(v: str, base: int) -> str:
         en_notes, ja_notes = pkg.notes(v, "en"), pkg.notes(v, "ja")
@@ -812,31 +828,38 @@ def render_depiction(repo: dict, pkg: Package) -> str:
         return (f'<div class="md i-en" lang="en">{markdown(en_notes, base)}</div>'
                 f'<div class="md i-ja" lang="ja">{markdown(ja_notes, base)}</div>')
 
-    sections = []
-    if pkg.notes(version, "en"):
-        sections.append(f"""<section class="section">
-    <div class="section-head">
-      <h2>{i18n("What’s New", "新機能")}</h2>
-      <a href="#history">{i18n("Version History", "バージョン履歴")}</a>
-    </div>
-    <p class="section-meta"><span>{i18n("Version " + e(version), "バージョン " + e(version))}</span>{f"<time>{e(date)}</time>" if date else ""}</p>
-    {notes_html(version, 4)}
-  </section>""")
+    # Summary strip
+    min_ios = re.search(r"firmware\s*\(\s*>=\s*([0-9.]+)\s*\)", latest.control.get("Depends", ""))
+    compat_custom = (pkg.meta.get("en") or {}).get("compatibility")
+    stats = [
+        (i18n("Version", "バージョン"), e(version), e(date) if date else "&nbsp;"),
+        (i18n("Compatibility", "互換性"),
+         e(compat_custom) if compat_custom or not min_ios else e(min_ios.group(1)) + "+", "iOS"),
+        (i18n("Jailbreak", "脱獄環境"), e(jailbreak_short(pkg)), e(", ".join(a.removeprefix("iphoneos-") for a in archs))),
+    ]
+    if section:
+        stats.append((i18n("Category", "カテゴリ"), SYM_CATEGORY, e(section)))
+    stats.append((i18n("Size", "サイズ"), e(size_value), e(size_unit)))
+    if author:
+        stats.append((i18n("Developer", "デベロッパ"), SYM_PERSON, e(author)))
+    stats_html = "".join(f'<li><span class="stat-caption">{c}</span><span class="stat-value">{v}</span>'
+                         f'<span class="stat-sub">{s}</span></li>' for c, v, s in stats)
 
+    # Screenshots
     shots = []
     for lang in LANGS:
         items = (pkg.meta.get(lang) or {}).get("screenshots") or []
         if items:
             imgs = "".join(f'<li><img src="{e(s["file"])}" alt="{e(s.get("alt", ""))}" loading="lazy"></li>' for s in items)
             shots.append((lang, f'<ul class="carousel">{imgs}</ul>'))
+    shots_html = ""
     if shots:
-        body = shots[0][1] if len(shots) == 1 else "".join(
-            html_.replace('<ul class="carousel">', f'<ul class="carousel i-{lang}" lang="{lang}">', 1) for lang, html_ in shots)
-        sections.append(f"""<section class="section">
-    <div class="section-head"><h2>{i18n("Preview", "プレビュー")}</h2></div>
-    {body}
-  </section>""")
+        shots_html = shots[0][1] if len(shots) == 1 else "".join(
+            h.replace('<ul class="carousel">', f'<ul class="carousel i-{lang}" lang="{lang}">', 1) for lang, h in shots)
+    device = (f'<p class="device-row">{SYM_PHONE}<span>iPhone · {i18n(e(compatibility(pkg, "en")), e(compatibility(pkg, "ja")))}'
+              f' · {e(jailbreak_short(pkg))}</span></p>')
 
+    # Description
     descriptions = [(lang, (pkg.meta.get(lang) or {}).get("description")) for lang in LANGS]
     descriptions = [(lang, text) for lang, text in descriptions if text]
     if len(descriptions) > 1:
@@ -845,26 +868,56 @@ def render_depiction(repo: dict, pkg: Package) -> str:
         desc_html = f'<div class="md">{markdown(descriptions[0][1])}</div>'
     else:
         desc_html = f'<div class="md"><p>{e(latest.control.get("Description", ""))}</p></div>'
-    sections.append(f'<section class="section description">\n    {desc_html}\n  </section>')
+    developer_row = ""
+    if author:
+        owner = source.split("/")[0] if source else ""
+        tag, href = ("a", f' href="https://github.com/{e(owner)}"') if owner else ("div", "")
+        developer_row = (f'<{tag} class="developer-row"{href}><span><span class="developer-name">{e(author)}</span>'
+                         f'<span class="developer-caption">{i18n("Developer", "デベロッパ")}</span></span>'
+                         f'{SYM_CHEVRON if owner else ""}</{tag}>')
 
-    info = [
-        (i18n("Developer", "開発者"), e(author)) if author else None,
-        (i18n("Size", "サイズ"), e(human_size(latest.size))),
-        (i18n("Category", "カテゴリ"), e(latest.control.get("Section", ""))) if latest.control.get("Section") else None,
-        (i18n("Compatibility", "対応 iOS"), i18n(e(compatibility(pkg, "en")), e(compatibility(pkg, "ja")))),
+    sections = []
+    if pkg.notes(version, "en"):
+        sections.append(f"""<section class="section">
+    <div class="section-head">
+      <h2 class="section-title">{i18n("What’s New", "新機能")}</h2>
+      <a class="section-link" href="#history">{i18n("Version History", "バージョン履歴")}</a>
+    </div>
+    <p class="section-meta"><span>{i18n("Version " + e(version), "バージョン " + e(version))}</span>{f"<time>{e(date)}</time>" if date else ""}</p>
+    {clamp(notes_html(version, 4), 4)}
+  </section>""")
+
+    compat_detail = [
+        (i18n("iOS", "iOS"), i18n(e(compatibility(pkg, "en")), e(compatibility(pkg, "ja")))),
         (i18n("Jailbreak", "脱獄環境"), e(jailbreak(pkg))),
-        (i18n("Dependencies", "依存パッケージ"), e(dependencies(pkg))) if dependencies(pkg) else None,
-        (i18n("Version", "バージョン"), e(version)),
-        (i18n("Package ID", "パッケージ ID"), f'<span translate="no">{e(pkg.pid)}</span>'),
     ]
-    info_rows = "".join(f'<li class="row info-row"><span class="row-key">{k}</span><span class="row-value">{v}</span></li>'
-                        for item in info if item for k, v in [item])
+    if dependencies(pkg):
+        compat_detail.append((i18n("Dependencies", "依存パッケージ"), e(dependencies(pkg))))
+    compat_rows = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in compat_detail)
+    info = []
+    if author:
+        info.append(f'<li class="info-row"><span class="info-key">{i18n("Developer", "デベロッパ")}</span>'
+                    f'<span class="info-value">{e(author)}</span></li>')
+    info.append(f'<li class="info-row"><span class="info-key">{i18n("Size", "サイズ")}</span>'
+                f'<span class="info-value">{e(human_size(latest.size))}</span></li>')
+    if section:
+        info.append(f'<li class="info-row"><span class="info-key">{i18n("Category", "カテゴリ")}</span>'
+                    f'<span class="info-value">{e(section)}</span></li>')
+    info.append(f"""<li><details class="info-details">
+        <summary class="info-row"><span class="info-key">{i18n("Compatibility", "互換性")}</span>
+          <span class="info-value">{i18n(e(compatibility(pkg, "en")), e(compatibility(pkg, "ja")))}{SYM_CHEVRON_DOWN}</span></summary>
+        <dl class="info-more">{compat_rows}</dl>
+      </details></li>""")
+    info.append(f'<li class="info-row"><span class="info-key">{i18n("Version", "バージョン")}</span>'
+                f'<span class="info-value">{e(version)}</span></li>')
+    info.append(f'<li class="info-row"><span class="info-key">{i18n("Package ID", "パッケージ ID")}</span>'
+                f'<span class="info-value" translate="no">{e(pkg.pid)}</span></li>')
     if source:
-        info_rows += (f'<li><a class="row action-row" href="https://github.com/{e(source)}">'
-                      f'<span class="row-title">{i18n("Source Code", "ソースコード")}</span>{SYM_EXTERNAL}</a></li>')
+        info.append(f'<li><a class="info-row info-link" href="https://github.com/{e(source)}">'
+                    f'<span>{i18n("Source Code", "ソースコード")}</span>{SYM_EXTERNAL}</a></li>')
     sections.append(f"""<section class="section">
-    <div class="section-head"><h2>{i18n("Information", "情報")}</h2></div>
-    <ul class="list">{info_rows}</ul>
+    <h2 class="section-title">{i18n("Information", "情報")}</h2>
+    <ul class="info-list">{''.join(info)}</ul>
   </section>""")
 
     history = []
@@ -872,45 +925,65 @@ def render_depiction(repo: dict, pkg: Package) -> str:
         if not pkg.notes(v, "en"):
             continue
         d = pkg.date(v)
-        history.append(f"""<li><details>
-        <summary class="row"><span class="row-title">{e(v)}</span><span class="row-value">{e(d)}</span>{SYM_CHEVRON}</summary>
+        history.append(f"""<li><details class="info-details">
+        <summary class="info-row"><span class="info-key version-key">{e(v)}</span>
+          <span class="info-value">{e(d)}{SYM_CHEVRON_DOWN}</span></summary>
         <div class="history-notes">{notes_html(v, 4)}</div>
       </details></li>""")
     files = pkg.meta.get("changelog") or {}
     if source and files:
         first = next(iter(files.values()))
         history.append(i18n(
-            f'<a class="row action-row" href="https://github.com/{e(source)}/blob/HEAD/{e(files.get("en", first))}">'
-            f'<span class="row-title">Full Changelog</span>{SYM_EXTERNAL}</a>',
-            f'<a class="row action-row" href="https://github.com/{e(source)}/blob/HEAD/{e(files.get("ja", first))}">'
-            f'<span class="row-title">すべての変更履歴</span>{SYM_EXTERNAL}</a>', "li"))
+            f'<a class="info-row info-link" href="https://github.com/{e(source)}/blob/HEAD/{e(files.get("en", first))}">'
+            f'<span>Full Changelog</span>{SYM_EXTERNAL}</a>',
+            f'<a class="info-row info-link" href="https://github.com/{e(source)}/blob/HEAD/{e(files.get("ja", first))}">'
+            f'<span>すべての変更履歴</span>{SYM_EXTERNAL}</a>', "li"))
     if history:
         sections.append(f"""<section class="section" id="history">
-    <div class="section-head"><h2>{i18n("Version History", "バージョン履歴")}</h2></div>
-    <ul class="list">{''.join(history)}</ul>
+    <h2 class="section-title">{i18n("Version History", "バージョン履歴")}</h2>
+    <ul class="info-list">{''.join(history)}</ul>
   </section>""")
 
-    banner = f'<div class="banner"><img src="{e(pkg.meta["banner"])}" alt=""></div>' if pkg.has("banner") else ""
-    icon = app_icon(pkg.meta["icon"], 112, "product-icon") if pkg.has("icon") else \
-        '<span class="app-icon placeholder product-icon" style="--size: 112px"></span>'
-    nav_title = (app_icon(pkg.meta["icon"], 26) if pkg.has("icon") else "") + f"<span>{e(pkg.name)}</span>"
-    back = f'<a class="back-button" href="../../">{SYM_BACK}<span class="back-label">{e(repo["name"])}</span></a>'
+    if others:
+        sections.append(f"""<section class="section shelf">
+    <a class="section-title linked" href="../../">{i18n("More from " + e(repo["name"]), e(repo["name"]) + " のその他のパッケージ")}{SYM_CHEVRON}</a>
+    {app_rows(others, "../../")}
+  </section>""")
+
+    if pkg.has("banner"):
+        hero = f'<div class="hero"><img src="{e(pkg.meta["banner"])}" alt=""></div>'
+    else:
+        hero = '<div class="hero-spacer"></div>'
+    back = f'<a class="glass glass-button" href="../../" aria-label="{e(repo["name"])}">{SYM_BACK}</a>'
     return HEAD.format(title=f"{e(pkg.name)} · {e(repo['name'])}", description=e(pkg.text("en", "tagline")),
-                       root="../../", body_class="depiction", body_style=f' style="--tint: {e(tint)}"') \
-        + navbar(nav_title, back) + f"""<main class="content">
-  {banner}
+                       root="../../", body_class="depiction" + (" has-hero" if pkg.has("banner") else ""),
+                       body_style=f' style="--tint: {e(tint)}"') \
+        + navbar(back, package_icon(pkg, "", 36), get_button(pkg, "filled nav-get")) + f"""{hero}
+<main class="content">
   <header class="product">
-    {icon}
+    {package_icon(pkg, "", 118)}
     <div class="product-text">
       <h1 data-large-title>{e(pkg.name)}</h1>
-      <p class="subtitle">{i18n(e(pkg.text('en', 'tagline')), e(pkg.text('ja', 'tagline')))}</p>
-      <div class="product-actions">
-        <a class="capsule filled" href="sileo://package/{e(pkg.pid)}">{i18n("Open in Sileo", "Sileo で開く")}</a>
-        <a class="capsule tinted" href="zbra://packages/{e(pkg.pid)}">{i18n("Zebra", "Zebra")}</a>
+      <p class="subtitle">{both("tagline")}</p>
+      <div class="product-actions" data-get>
+        {get_button(pkg, "filled large")}
       </div>
     </div>
   </header>
+  <div class="notice">
+    <p class="notice-text">{i18n(f"Add {e(repo['name'])} to Sileo or Zebra to install this package.",
+                               f"Sileo か Zebra に {e(repo['name'])} を追加すると入手できます。")}</p>
+    <p class="notice-links"><a href="zbra://packages/{e(pkg.pid)}">{i18n("View in Zebra", "Zebra で表示")}</a></p>
+  </div>
   <ul class="stats" aria-label="Summary">{stats_html}</ul>
+  <section class="media">
+    {shots_html}
+    {device}
+  </section>
+  <section class="section description">
+    {clamp(desc_html, 3)}
+    {developer_row}
+  </section>
   {''.join(sections)}
 </main>
 <footer class="footer">
@@ -1044,7 +1117,7 @@ def build(out: Path) -> None:
         if source_dir.is_dir():
             shutil.copytree(source_dir, dest, ignore=shutil.ignore_patterns("*.toml", "releases"))
         dest.mkdir(parents=True, exist_ok=True)
-        (dest / "index.html").write_text(render_depiction(repo, pkg))
+        (dest / "index.html").write_text(render_depiction(repo, pkg, [p for p in packages if p is not pkg]))
         write_json(dest / "sileo.json", sileo_depiction(repo, pkg))
 
     files = compressed(packages_index(repo, packages).encode())

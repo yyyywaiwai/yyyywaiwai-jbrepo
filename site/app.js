@@ -1,6 +1,24 @@
 (function () {
   var root = document.documentElement;
 
+  // Text cut after a few lines, with a "more" button when it overflows.
+  var clamps = document.querySelectorAll(".clamp");
+  function updateClamps() {
+    clamps.forEach(function (clamp) {
+      if (clamp.classList.contains("is-open")) return;
+      var more = clamp.querySelector(".more");
+      if (more) more.hidden = clamp.scrollHeight <= clamp.clientHeight + 2;
+    });
+  }
+  clamps.forEach(function (clamp) {
+    var more = clamp.querySelector(".more");
+    if (!more) return;
+    more.addEventListener("click", function () {
+      clamp.classList.add("is-open");
+      more.hidden = true;
+    });
+  });
+
   // Language segmented control
   var langButtons = document.querySelectorAll("[data-set-lang]");
   function syncLangButtons() {
@@ -8,6 +26,16 @@
     langButtons.forEach(function (button) {
       button.setAttribute("aria-pressed", String(button.getAttribute("data-set-lang") === current));
     });
+  }
+  function setLang(lang) {
+    if (root.getAttribute("data-lang") === lang) return;
+    root.setAttribute("data-lang", lang);
+    root.lang = lang;
+    try {
+      localStorage.setItem("lang", lang);
+    } catch (e) {}
+    syncLangButtons();
+    updateClamps();
   }
   langButtons.forEach(function (button) {
     // Switch on press, like a native segmented control.
@@ -18,34 +46,26 @@
       setLang(button.getAttribute("data-set-lang"));
     });
   });
-  function setLang(lang) {
-    if (root.getAttribute("data-lang") === lang) return;
-    root.setAttribute("data-lang", lang);
-    root.lang = lang;
-    try {
-      localStorage.setItem("lang", lang);
-    } catch (e) {}
-    syncLangButtons();
-  }
   syncLangButtons();
+  updateClamps();
+  window.addEventListener("load", updateClamps);
 
-  // Navigation bar: material once content scrolls under it, inline title once the large title is gone.
+  // Navigation: the scroll-edge fade appears once content passes under the
+  // controls (below the header image, if any); the icon and Get button move
+  // into the bar once the product header is gone.
   var navbar = document.querySelector(".navbar");
   if (navbar) {
+    var hero = document.querySelector(".hero");
+    var header = document.querySelector(".product-actions") || document.querySelector("[data-large-title]");
     var onScroll = function () {
-      navbar.classList.toggle("scrolled", window.scrollY > 1);
+      var bar = navbar.offsetHeight;
+      var edge = hero ? hero.offsetHeight - bar : 1;
+      navbar.classList.toggle("scrolled", window.scrollY > edge);
+      if (header) navbar.classList.toggle("compact", header.getBoundingClientRect().bottom < bar);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     onScroll();
-    var largeTitle = document.querySelector("[data-large-title]");
-    if (largeTitle && "IntersectionObserver" in window) {
-      new IntersectionObserver(
-        function (entries) {
-          navbar.classList.toggle("show-title", !entries[0].isIntersecting);
-        },
-        { rootMargin: "-" + navbar.offsetHeight + "px 0px 0px 0px" }
-      ).observe(largeTitle);
-    }
   }
 
   // Copy buttons

@@ -686,8 +686,9 @@ html[data-lang="ja"] .segmented::before {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 108px;
-  padding: 0 8px;
+  min-width: 108px;
+  max-width: 168px;
+  padding: 0 10px;
   text-align: center;
 }
 

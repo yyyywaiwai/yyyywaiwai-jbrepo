@@ -245,8 +245,9 @@ def release_notes(source: str, tag: str, version: str, meta: dict, body: str) ->
             notes[lang] = section
         else:
             log(f"::warning::{source}@{tag}: no '## {version}' section in {path}")
-    if "en" not in notes and body.strip():
-        notes["en"] = body.strip()
+    body = re.sub(r"(?m)^\*\*Full Changelog\*\*:.*$", "", body).strip()
+    if "en" not in notes and body:
+        notes["en"] = body
     return notes
 
 
@@ -588,6 +589,33 @@ def collect() -> tuple[dict, list[Package]]:
     return repo, packages
 
 
+def image_size(path: Path) -> tuple[int, int] | None:
+    """Width and height of a PNG or JPEG file."""
+    data = path.read_bytes()
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            marker = data[i + 1]
+            length = int.from_bytes(data[i + 2:i + 4], "big")
+            if marker in (0xC0, 0xC1, 0xC2):
+                return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+            i += 2 + length
+    return None
+
+
+def screenshot_attrs(pkg: "Package", file: str) -> str:
+    size = image_size(PACKAGES / pkg.pid / file)
+    if not size:
+        return 'class="portrait"'
+    w, h = size
+    return f'class="{"landscape" if w > h else "portrait"}" width="{w}" height="{h}" style="aspect-ratio: {w} / {h}"'
+
+
 def human_size(n: int) -> str:
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1000 or unit == "GB":
@@ -868,11 +896,17 @@ def render_depiction(repo: dict, pkg: Package, others: list[Package]) -> str:
 
     # Summary strip
     min_ios = re.search(r"firmware\s*\(\s*>=\s*([0-9.]+)\s*\)", latest.control.get("Depends", ""))
+    max_ios = re.search(r"firmware\s*\(\s*(<<|<=)\s*([0-9.]+)\s*\)", latest.control.get("Depends", ""))
+    compat_sub = "iOS"
+    if max_ios and max_ios.group(1) == "<<":
+        compat_sub = i18n(f"iOS, below {e(max_ios.group(2))}", f"iOS（{e(max_ios.group(2))} 未満）")
+    elif max_ios:
+        compat_sub = i18n(f"iOS, up to {e(max_ios.group(2))}", f"iOS（{e(max_ios.group(2))} まで）")
     compat_custom = (pkg.meta.get("en") or {}).get("compatibility")
     stats = [
         (i18n("Version", "バージョン"), e(version), e(date) if date else "&nbsp;"),
         (i18n("Compatibility", "互換性"),
-         e(compat_custom) if compat_custom or not min_ios else e(min_ios.group(1)) + "+", "iOS"),
+         e(compat_custom) if compat_custom or not min_ios else e(min_ios.group(1)) + "+", compat_sub),
         (i18n("Jailbreak", "脱獄環境"), e(jailbreak_short(pkg)), e(", ".join(a.removeprefix("iphoneos-") for a in archs))),
     ]
     if section:
@@ -888,7 +922,8 @@ def render_depiction(repo: dict, pkg: Package, others: list[Package]) -> str:
     for lang in LANGS:
         items = (pkg.meta.get(lang) or {}).get("screenshots") or []
         if items:
-            imgs = "".join(f'<li><img src="{e(s["file"])}" alt="{e(s.get("alt", ""))}" loading="lazy"></li>' for s in items)
+            imgs = "".join(f'<li><img src="{e(s["file"])}" alt="{e(s.get("alt", ""))}" '
+                           f'{screenshot_attrs(pkg, s["file"])} loading="lazy"></li>' for s in items)
             shots.append((lang, f'<ul class="carousel">{imgs}</ul>'))
     shots_html = ""
     if shots:
@@ -1047,7 +1082,10 @@ def sileo_depiction(repo: dict, pkg: Package) -> dict:
         items = (pkg.meta.get(lang) or {}).get("screenshots") or []
         if not items:
             return []
-        return [{"class": "DepictionScreenshotsView", "itemCornerRadius": 12, "itemSize": "{160, 284}",
+        size = image_size(PACKAGES / pkg.pid / items[0]["file"]) or (9, 16)
+        width = 160 if size[0] <= size[1] else 300
+        item_size = "{%d, %d}" % (width, round(width * size[1] / size[0]))
+        return [{"class": "DepictionScreenshotsView", "itemCornerRadius": 12, "itemSize": item_size,
                  "screenshots": [{"url": base + urllib.parse.quote(s["file"]), "accessibilityText": s.get("alt", "")}
                                  for s in items]}]
 

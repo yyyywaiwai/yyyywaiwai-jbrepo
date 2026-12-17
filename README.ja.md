@@ -32,7 +32,7 @@
 ## tweak を追加する
 
 1. `packages/<パッケージ ID>/package.toml` を作って `source = "<owner>/<repo>"` を書き、そこで指定するアイコン・バナー・スクリーンショットを置きます。[`com.yyyywaiwai.airquick`](packages/com.yyyywaiwai.airquick/package.toml) が一通りそろった例です。
-2. tweak のリポジトリで、タグのワークフローが `.deb`（必要なら `.deb.sha256` も）を GitHub Release に添付するようにし、その後に次のジョブを追加します。
+2. tweak のリポジトリに CI のワークフローを追加します。Theos だけでビルドできるプロジェクトは [`theos-package.yml`](.github/workflows/theos-package.yml) を使えます。このワークフローはパッケージをビルドし、`v<Version>` のタグでは GitHub Release を作ってこのリポジトリに取り込みを依頼します。コピーする `ci.yml` の全文は、そのファイルの先頭のコメントにあります。独自のビルドを持つプロジェクトでは、タグのワークフローが `.deb`（必要なら `.deb.sha256` も）を GitHub Release に添付するようにし、その後に次のジョブを追加します。
 
    ```yaml
    jbrepo:

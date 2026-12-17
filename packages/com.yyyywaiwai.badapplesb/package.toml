@@ -1,0 +1,39 @@
+# Presentation of com.yyyywaiwai.badapplesb. The .deb comes from the GitHub
+# Releases of `source`, and only that repository may publish this package.
+source = "yyyywaiwai/BadAppleSB"
+icon = "icon.png"
+tint = "#ff2d55"
+
+[en]
+tagline = "Bad Apple!! on the Home Screen, drawn with your app icons"
+description = """
+BadAppleSB plays a shadow-art video with sound on the iOS / iPadOS Home Screen, using your app icons as dots. Long-press an empty area of the Home Screen for 10 seconds to start.
+
+- The app icons installed on the device fill the screen and follow the video, with the audio in sync.
+- Playback is landscape with the top edge (notch side) on the left. The video keeps its 4:3 ratio and fills the screen, so its top and bottom edges are cut off.
+- Double-tap to stop. Locking the screen, opening the Cover Sheet, leaving the Home Screen or the end of the audio also return to the Home Screen.
+- Audio plays at the device volume, so check the volume before you start.
+
+Verified on iPhone 12 mini (iOS 17.0, Dopamine 3.0.13 rootless) and a virtual iPad in vphone (iOS 27.0.1, ElleKit rootless). Other iOS versions and jailbreaks may not work because SpringBoard's internal classes and methods differ.
+"""
+screenshots = [
+  { file = "screenshots/01-playing.jpg", alt = "App icons drawing a frame of the video on the Home Screen" },
+  { file = "screenshots/02-playing.jpg", alt = "App icons filling the Home Screen during playback" },
+]
+
+[ja]
+tagline = "ホーム画面のアプリアイコンで Bad Apple!! を再生"
+description = """
+BadAppleSB は、ホーム画面のアプリアイコンをドットに見立てて、影絵動画と音声を再生する SpringBoard 向けの rootless tweak です。ホーム画面の余白を 10 秒間長押しすると再生が始まります。
+
+- 端末にインストールされているアプリアイコンが画面全体に並び、映像と同期して音声が流れます。
+- 画面上辺（ノッチ側）を左にした横向きで再生します。4:3 の比率を保ったまま画面全体に敷き詰めるため、映像の上下端は画面の外に見切れます。
+- 画面をダブルタップすると終了します。画面のロック、カバーシートの表示、ホーム画面からの移動、音声の終了でも元のホーム画面に戻ります。
+- 音声は端末の音量設定に従って鳴るため、再生前に音量を確認してください。
+
+iPhone 12 mini（iOS 17.0 / Dopamine 3.0.13 rootless）と vphone 仮想環境の iPad（iOS 27.0.1 / ElleKit rootless）で動作を確認しています。未確認の OS バージョンや脱獄環境では、SpringBoard 内部のクラス構造やメソッド名の違いにより動作しない場合があります。
+"""
+screenshots = [
+  { file = "screenshots/01-playing.jpg", alt = "ホーム画面のアプリアイコンで描いた動画の一場面" },
+  { file = "screenshots/02-playing.jpg", alt = "再生中、ホーム画面を埋めるアプリアイコン" },
+]

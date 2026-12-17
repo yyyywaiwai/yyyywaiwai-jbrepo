@@ -1,0 +1,3 @@
+# GitHub-hosted Xcode 27 image used by theos-package.yml, not yet known to actionlint.
+self-hosted-runner:
+  labels: [xcode-27]

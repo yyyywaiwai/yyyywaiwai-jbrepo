@@ -1,0 +1,37 @@
+# Presentation of com.yyyywaiwai.devicehubenabler. The .deb comes from the
+# GitHub Releases of `source`, and only that repository may publish it.
+source = "yyyywaiwai/DeviceHubEnabler"
+icon = "icon.png"
+tint = "#1f6bff"
+
+[en]
+tagline = "View Screen and system audio in Xcode's DeviceHub"
+description = """
+DeviceHubEnabler enables screen viewing ("View Screen") and system-audio output in Xcode's DeviceHub on jailbroken iOS 17.0–26.x devices. Info and Settings keep using DeviceHub's standard features.
+
+- Injects only into `dtremotedisplayd`, the screen-viewing daemon in the Developer Disk Image (DDI).
+- At launch it checks the OS version and the loaded DDI, and hooks two functions in `CoreDeviceUtilities` only when all requirements are met. If the OS major version is outside 17–26 or a required Swift symbol is missing, nothing is hooked and the default behavior is kept.
+
+Verified on iPhone 12 mini (iOS 17.0) with Xcode and DeviceHub 27.2, Dopamine rootless and ElleKit 1.2; on-device behavior on other iOS versions is unverified. iOS 15 and 16 are not supported.
+
+After removing the package, restart the service with `launchctl kickstart -k user/501/com.apple.coredevice.dtremotedisplayd`.
+"""
+screenshots = [
+  { file = "screenshots/01-view-screen.jpg", alt = "DeviceHub showing the screen of an iPhone 12 mini running iOS 17.0" },
+]
+
+[ja]
+tagline = "Xcode の DeviceHub で画面表示とシステム音声を使えるようにする"
+description = """
+DeviceHubEnabler は、脱獄済みの iOS 17.0〜26.x 実機で、Xcode の DeviceHub から画面表示（「View Screen」）とシステム音声の再生を使えるようにする rootless tweak です。Info と Settings は DeviceHub 標準の機能をそのまま使います。
+
+- Developer Disk Image（DDI）の画面共有デーモン `dtremotedisplayd` にだけ注入されます。
+- 起動時に OS と読み込まれた DDI を確認し、条件を満たすときだけ `CoreDeviceUtilities` の 2 つの関数を hook します。OS のメジャーバージョンが 17〜26 の範囲外の場合や、必要な Swift シンボルが見つからない場合は hook せず、標準の動作のままです。
+
+iPhone 12 mini（iOS 17.0）、Xcode・DeviceHub 27.2、Dopamine rootless / ElleKit 1.2 で動作を確認しています。17.0 以外の実機での動作は未確認です。iOS 15 と iOS 16 には対応していません。
+
+削除したあとは、`launchctl kickstart -k user/501/com.apple.coredevice.dtremotedisplayd` でサービスを再起動してください。
+"""
+screenshots = [
+  { file = "screenshots/01-view-screen.jpg", alt = "iOS 17.0 の iPhone 12 mini を DeviceHub で画面表示している様子" },
+]

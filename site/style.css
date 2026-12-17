@@ -1196,8 +1196,12 @@ details[open] .chevron-down {
   }
 }
 
+.carousel img.landscape {
+  width: min(520px, calc(100vw - 2 * var(--margin) - 24px));
+}
+
 @media (min-width: 720px) {
-  .carousel img {
+  .carousel img.portrait {
     width: 270px;
   }
 }

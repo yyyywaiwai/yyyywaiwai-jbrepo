@@ -32,7 +32,7 @@ A published version is never replaced: importing a different file with the same 
 ## Adding a tweak
 
 1. Create `packages/<package id>/package.toml` with `source = "<owner>/<repo>"`, and add the icon, banner and screenshots it refers to. [`com.yyyywaiwai.airquick`](packages/com.yyyywaiwai.airquick/package.toml) is a complete example.
-2. In the tweak repository, make the tag workflow attach the `.deb` (optionally with a `.deb.sha256`) to the GitHub release, then add a job after it:
+2. In the tweak repository, add a CI workflow. A plain Theos project can use [`theos-package.yml`](.github/workflows/theos-package.yml), which builds the package, and on a tag `v<Version>` creates the GitHub release and asks this repository to import it; the comment at the top of that file is the whole `ci.yml` to copy. A project with its own build instead makes its tag workflow attach the `.deb` (optionally with a `.deb.sha256`) to the GitHub release, then adds a job after it:
 
    ```yaml
    jbrepo:

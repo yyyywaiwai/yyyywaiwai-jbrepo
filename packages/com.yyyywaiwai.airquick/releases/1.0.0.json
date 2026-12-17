@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "source": "yyyywaiwai/AirQuickTweak",
+  "tag": "v1.0.0",
+  "url": "https://github.com/yyyywaiwai/AirQuickTweak/releases/tag/v1.0.0",
+  "date": "2026-12-17T04:15:54Z",
+  "notes": {
+    "en": "- Added support for sending and receiving via Quick Share on Samsung Galaxy devices.\n- Documented the AirQuick license (AGPL-3.0-only) in Settings.\n- Advertises the Nearby Sharing Fast Initiation beacon while looking for devices, to wake idle Android receivers such as Samsung Galaxy so they can be found.\n- Fixed a crash when the BLE connection is closed during the switch to Wi-Fi, and stopped requesting upgrade mediums that are not allowed.\n- Added a \"Third-party licenses\" page, opened from the bottom of the settings page, that shows the license files installed with the package.\n- The settings page is now localized in Japanese and Simplified Chinese.",
+    "ja": "- Galaxy 端末との Quick Share での送受信に対応しました。\n- 設定画面に AirQuick のライセンス（AGPL-3.0-only）を明記しました。\n- 端末の探索中に Nearby Sharing の Fast Initiation ビーコンを広告するようにしました。待機中の Android 端末（Samsung Galaxy など）を探索に応答させるための変更です。\n- Wi-Fi への切り替え時に BLE 接続を閉じるとクラッシュする場合がある問題を修正し、許可されていない媒体へのアップグレードを要求しないようにしました。\n- 設定ページの一番下から開く「サードパーティライセンス」のページを追加しました。パッケージと一緒にインストールされるライセンスファイルの内容を表示します。\n- 設定ページを日本語と簡体字中国語で表示できるようにしました。"
+  },
+  "files": {
+    "iphoneos-arm64": {
+      "filename": "debs/com.yyyywaiwai.airquick/com.yyyywaiwai.airquick_1.0.0_iphoneos-arm64.deb",
+      "sha256": "95e53ff7d4681a5348457d87fc0f7ccc13dac082c5ac31a160bbe8d455d06d5f",
+      "size": 6772212
+    }
+  }
+}

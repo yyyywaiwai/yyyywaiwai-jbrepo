@@ -16,6 +16,8 @@
   --glass-shine: rgba(255, 255, 255, 0.8);
   --thumb: rgba(0, 0, 0, 0.07);
   --icon-edge: rgba(0, 0, 0, 0.08);
+  --menu: rgba(250, 250, 252, 0.86);
+  --menu-separator: rgba(0, 0, 0, 0.06);
   --hairline: 1px;
   --margin: 20px;
   --nav: 60px;
@@ -42,6 +44,8 @@
     --glass-shine: rgba(255, 255, 255, 0.14);
     --thumb: rgba(255, 255, 255, 0.14);
     --icon-edge: rgba(255, 255, 255, 0.1);
+    --menu: rgba(40, 40, 42, 0.86);
+    --menu-separator: rgba(0, 0, 0, 0.35);
   }
 }
 
@@ -260,7 +264,7 @@ html[data-lang="ja"] .segmented::before {
   top: 50%;
   right: 0;
   height: 44px !important;
-  padding: 0 22px !important;
+  padding: 0 18px 0 12px !important;
   font-size: 17px !important;
   box-shadow: 0 6px 16px color-mix(in srgb, var(--tint) 32%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   opacity: 0;
@@ -429,6 +433,189 @@ html[data-lang="ja"] .segmented::before {
   color: var(--tint);
 }
 
+/* Sileo / Zebra icons */
+
+.manager-icon {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 var(--hairline) var(--icon-edge);
+}
+
+.capsule.with-icon {
+  gap: 6px;
+  padding-left: 6px;
+}
+
+.app-row .capsule.with-icon {
+  padding-right: 13px;
+  font-size: 15px;
+}
+
+.capsule.with-icon .manager-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 5.5px;
+}
+
+/* Split button with a pull-down for the other ways */
+
+.split {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: #fff;
+}
+
+.split-main,
+.split-toggle {
+  display: inline-flex;
+  align-items: center;
+  color: #fff;
+  transition: background-color 0.3s ease;
+}
+
+.split-main {
+  gap: 7px;
+  min-width: 0;
+  padding: 0 12px 0 7px;
+  border-radius: 999px 0 0 999px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.split-main span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.split-toggle {
+  position: relative;
+  justify-content: center;
+  width: 34px;
+  padding: 0 2px 0 0;
+  border: 0;
+  border-radius: 0 999px 999px 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.split-toggle::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.split-main:active,
+.split-toggle:active {
+  background: rgba(0, 0, 0, 0.14);
+  transition: none;
+}
+
+.split-toggle .chevron-down {
+  width: 13px;
+  height: 8px;
+  color: #fff;
+}
+
+.split.open .split-toggle .chevron-down {
+  transform: rotate(180deg);
+}
+
+/* The menu grows out of the toggle and goes back into it. */
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  min-width: 250px;
+  padding: 6px 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--menu);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 0 0 var(--hairline) var(--glass-edge), 0 12px 40px rgba(0, 0, 0, 0.18);
+  color: var(--label);
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.4);
+  transform-origin: calc(100% - 17px) -8px;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), visibility 0s linear 0.4s;
+}
+
+.split.open .menu {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity 0.2s ease, transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), visibility 0s;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: var(--label);
+  font-size: 17px;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+}
+
+.menu-item:active,
+.menu-item:hover,
+.menu-item:focus-visible {
+  outline: none;
+  background: var(--fill);
+}
+
+.menu-item .manager-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6.5px;
+}
+
+.menu-item .copy {
+  width: 22px;
+  height: 22px;
+  color: var(--label);
+}
+
+.menu-separator {
+  height: 8px;
+  background: var(--menu-separator);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .notice {
   margin-top: 20px;
   padding: 14px 20px;
@@ -468,11 +655,11 @@ html[data-lang="ja"] .segmented::before {
   display: none;
 }
 
-.notice-link.is-done .copy-idle {
+.is-done .copy-idle {
   display: none;
 }
 
-.notice-link.is-done .copy-done {
+.is-done .copy-done {
   display: inline;
 }
 
@@ -502,13 +689,6 @@ html[data-lang="ja"] .segmented::before {
   width: 108px;
   padding: 0 8px;
   text-align: center;
-}
-
-.stats li:first-child {
-  width: 96px;
-  align-items: flex-start;
-  padding-left: 0;
-  text-align: left;
 }
 
 .stats li + li::before {
@@ -999,8 +1179,16 @@ details[open] .chevron-down {
     --margin: 16px;
   }
 
+  .product {
+    gap: 14px;
+  }
+
   .product .app-icon {
-    --size: 104px !important;
+    --size: 100px !important;
+  }
+
+  .split-main {
+    font-size: 15px;
   }
 
   .carousel img {

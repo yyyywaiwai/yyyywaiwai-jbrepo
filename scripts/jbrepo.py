@@ -722,12 +722,47 @@ def package_icon(pkg: Package, prefix: str, size: int) -> str:
     return f'<span class="app-icon placeholder" style="--size: {size}px"></span>'
 
 
-def get_button(pkg: Package, cls: str = "gray") -> str:
-    return f'<a class="capsule {cls}" href="sileo://package/{e(pkg.pid)}">{i18n("Get", "入手")}</a>'
+SYM_COPY = ('<svg class="sym copy" viewBox="0 0 22 22" aria-hidden="true"><g fill="none" stroke="currentColor" '
+            'stroke-width="1.8"><rect x="7" y="7" width="12.5" height="12.5" rx="3"/><path d="M15 4.6A2.8 2.8 0 0 0 '
+            '12.3 2.5H5.3A2.8 2.8 0 0 0 2.5 5.3v7A2.8 2.8 0 0 0 4.6 15"/></g></svg>')
+
+
+def manager_icon(root: str, name: str) -> str:
+    """App icon of Sileo or Zebra (site/icons/)."""
+    return f'<img class="manager-icon" src="{root}icons/{name}.png" alt="" width="22" height="22">'
+
+
+def install_button(pkg: Package, root: str, cls: str = "gray") -> str:
+    return (f'<a class="capsule with-icon {cls}" href="sileo://package/{e(pkg.pid)}">{manager_icon(root, "sileo")}'
+            f'{i18n("Install", "インストール")}</a>')
+
+
+def split_button(menu_id: str, href: str, label: str, root: str, items: list) -> str:
+    """A filled capsule for the main action, with a pull-down for the others."""
+    rows = []
+    for item in items:
+        if item is None:
+            rows.append('<div class="menu-separator" role="separator"></div>')
+            continue
+        label_html, target, icon = item
+        if target.startswith("copy:"):
+            text = target.removeprefix("copy:")
+            rows.append(f'<button type="button" class="menu-item" role="menuitem" data-copy="{e(text)}">'
+                        f'<span><span class="copy-idle">{label_html}</span><span class="copy-done">'
+                        f'{i18n("Copied", "コピーしました")}</span></span>{icon}</button>')
+        else:
+            rows.append(f'<a class="menu-item" role="menuitem" href="{e(target)}"><span>{label_html}</span>{icon}</a>')
+    return f"""<div class="split" data-menu>
+          <a class="split-main" href="{e(href)}">{manager_icon(root, "sileo")}<span>{label}</span></a>
+          <button type="button" class="split-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="{menu_id}">
+            <span class="visually-hidden">{i18n("More options", "その他の操作")}</span>{SYM_CHEVRON_DOWN}
+          </button>
+          <div class="menu" id="{menu_id}" role="menu">{''.join(rows)}</div>
+        </div>"""
 
 
 def app_rows(packages: list[Package], prefix: str) -> str:
-    """App Store style rows: icon, name, subtitle and a Get button."""
+    """App Store style rows: icon, name, subtitle and an install button."""
     rows = []
     for pkg in packages:
         rows.append(f"""<li class="app-row">
@@ -738,7 +773,7 @@ def app_rows(packages: list[Package], prefix: str) -> str:
               <span class="app-row-subtitle">{i18n(e(pkg.text('en', 'tagline')), e(pkg.text('ja', 'tagline')))}</span>
             </span>
           </a>
-          {get_button(pkg)}
+          {install_button(pkg, prefix)}
         </li>""")
     return f'<ul class="app-list">{"".join(rows)}</ul>'
 
@@ -772,8 +807,11 @@ def render_index(repo: dict, packages: list[Package]) -> str:
       <h1 data-large-title>{e(repo['name'])}</h1>
       <p class="subtitle">{i18n(e(desc['en']), e(desc['ja']))}</p>
       <div class="product-actions">
-        <a class="capsule filled large" href="sileo://source/{e(url)}">{i18n("Add to Sileo", "Sileo に追加")}</a>
-        <a class="capsule gray large" href="zbra://sources/add/{e(url)}">Zebra</a>
+        {split_button("source-menu", f"sileo://source/{url}", i18n("Add to Sileo", "Sileo に追加"), "", [
+            (i18n("Add to Zebra", "Zebra に追加"), f"zbra://sources/add/{url}", manager_icon("", "zebra")),
+            None,
+            (i18n("Copy URL", "URL をコピー"), f"copy:{url}", SYM_COPY),
+        ])}
       </div>
     </div>
   </header>
@@ -786,8 +824,8 @@ def render_index(repo: dict, packages: list[Package]) -> str:
   {shelves}
 </main>
 <footer class="footer">
-  <p>{i18n("Built by GitHub Actions from public source repositories.",
-           "公開ソースリポジトリから GitHub Actions でビルドしています。")}</p>
+  <p>{i18n("Packages are built by GitHub Actions from public repositories.",
+           "パッケージは公開リポジトリのソースから GitHub Actions でビルドしています。")}</p>
   <p class="footer-links">{' · '.join(links)}</p>
   <p class="live" aria-live="polite"></p>
 </footer>
@@ -958,7 +996,7 @@ def render_depiction(repo: dict, pkg: Package, others: list[Package]) -> str:
     return HEAD.format(title=f"{e(pkg.name)} · {e(repo['name'])}", description=e(pkg.text("en", "tagline")),
                        root="../../", body_class="depiction" + (" has-hero" if pkg.has("banner") else ""),
                        body_style=f' style="--tint: {e(tint)}"') \
-        + navbar(back, package_icon(pkg, "", 36), get_button(pkg, "filled nav-get")) + f"""{hero}
+        + navbar(back, package_icon(pkg, "", 36), install_button(pkg, "../../", "filled nav-get")) + f"""{hero}
 <main class="content">
   <header class="product">
     {package_icon(pkg, "", 118)}
@@ -966,14 +1004,19 @@ def render_depiction(repo: dict, pkg: Package, others: list[Package]) -> str:
       <h1 data-large-title>{e(pkg.name)}</h1>
       <p class="subtitle">{both("tagline")}</p>
       <div class="product-actions" data-get>
-        {get_button(pkg, "filled large")}
+        {split_button("install-menu", f"sileo://package/{pkg.pid}", i18n("Install with Sileo", "Sileo でインストール"),
+                      "../../", [
+            (i18n("View in Zebra", "Zebra で表示"), f"zbra://packages/{pkg.pid}", manager_icon("../../", "zebra")),
+            None,
+            (i18n("Add Source to Sileo", "Sileo にソースを追加"), f"sileo://source/{repo['url']}", manager_icon("../../", "sileo")),
+            (i18n("Add Source to Zebra", "Zebra にソースを追加"), f"zbra://sources/add/{repo['url']}", manager_icon("../../", "zebra")),
+        ])}
       </div>
     </div>
   </header>
   <div class="notice">
     <p class="notice-text">{i18n(f"Add {e(repo['name'])} to Sileo or Zebra to install this package.",
-                               f"Sileo か Zebra に {e(repo['name'])} を追加すると入手できます。")}</p>
-    <p class="notice-links"><a href="zbra://packages/{e(pkg.pid)}">{i18n("View in Zebra", "Zebra で表示")}</a></p>
+                               f"Sileo か Zebra に {e(repo['name'])} を追加すると、このパッケージをインストールできます。")}</p>
   </div>
   <ul class="stats" aria-label="Summary">{stats_html}</ul>
   <section class="media">
@@ -1043,7 +1086,7 @@ def sileo_depiction(repo: dict, pkg: Package) -> dict:
         tabs.append({"tabname": "Changelog", "class": "DepictionStackView", "views": changes})
     if pkg.meta.get("ja"):
         ja = description("ja") + screenshots("ja") + [{"class": "DepictionSeparatorView"}]
-        ja += [row("バージョン", version), row("対応 iOS", compatibility(pkg, "ja"))]
+        ja += [row("バージョン", version), row("互換性", compatibility(pkg, "ja"))]
         ja_changes = changelog("ja", 5)
         if ja_changes:
             ja += [{"class": "DepictionSeparatorView"},

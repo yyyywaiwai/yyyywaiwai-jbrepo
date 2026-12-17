@@ -68,6 +68,44 @@
     onScroll();
   }
 
+  // Pull-down menus of the split buttons
+  document.querySelectorAll("[data-menu]").forEach(function (split) {
+    var toggle = split.querySelector(".split-toggle");
+    var menu = split.querySelector(".menu");
+    var setOpen = function (open) {
+      if (split.classList.contains("open") === open) return;
+      split.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+    toggle.addEventListener("click", function (event) {
+      event.stopPropagation();
+      setOpen(!split.classList.contains("open"));
+      if (split.classList.contains("open") && event.detail === 0) {
+        var first = menu.querySelector(".menu-item");
+        if (first) first.focus();
+      }
+    });
+    menu.addEventListener("click", function (event) {
+      var item = event.target.closest(".menu-item");
+      if (!item) return;
+      setTimeout(function () {
+        setOpen(false);
+      }, item.hasAttribute("data-copy") ? 900 : 0);
+    });
+    document.addEventListener("click", function (event) {
+      if (!split.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && split.classList.contains("open")) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    window.addEventListener("scroll", function () {
+      setOpen(false);
+    }, { passive: true });
+  });
+
   // Copy buttons
   var live = document.querySelector(".live");
   function legacyCopy(text) {

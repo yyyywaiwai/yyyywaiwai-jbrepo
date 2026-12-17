@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "source": "yyyywaiwai/DeviceHubEnabler",
+  "tag": "v1.0",
+  "url": "https://github.com/yyyywaiwai/DeviceHubEnabler/releases/tag/v1.0",
+  "date": "2026-11-21T21:28:28Z",
+  "notes": {
+    "en": "Initial release of **DeviceHubEnabler** (rootless `.deb`).\n\n### Highlights\n- Enables screen viewing (\"View Screen\") and system-audio output in Xcode's DeviceHub on jailbroken iOS 17.0–26.x devices.\n- Injects only into `dtremotedisplayd` and hooks `CoreDeviceUtilities` only when OS version and required Swift symbols match.\n\n### Requirements\n- iOS 17.0 or later, below 27.0 (verified on iPhone 12 mini / iOS 17.0, Xcode & DeviceHub 27.2, Dopamine rootless / ElleKit 1.2)\n- Rootless jailbreak providing `mobilesubstrate`\n\n### Checksum (SHA-256)\n```\n39ad1ef58137bd1aafb4c40eac81956ed2b2ca95ae8439fd239b59e972cab867  com.yyyywaiwai.devicehubenabler_1.0_iphoneos-arm64.deb\n```"
+  },
+  "files": {
+    "iphoneos-arm64": {
+      "filename": "debs/com.yyyywaiwai.devicehubenabler/com.yyyywaiwai.devicehubenabler_1.0_iphoneos-arm64.deb",
+      "sha256": "39ad1ef58137bd1aafb4c40eac81956ed2b2ca95ae8439fd239b59e972cab867",
+      "size": 3040
+    }
+  }
+}

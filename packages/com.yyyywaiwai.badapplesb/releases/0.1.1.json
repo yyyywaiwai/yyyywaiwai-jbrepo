@@ -1,0 +1,14 @@
+{
+  "version": "0.1.1",
+  "source": "yyyywaiwai/BadAppleSB",
+  "tag": "v0.1.1",
+  "url": "https://github.com/yyyywaiwai/BadAppleSB/releases/tag/v0.1.1",
+  "date": "2026-12-17T05:46:58Z",
+  "files": {
+    "iphoneos-arm64": {
+      "filename": "debs/com.yyyywaiwai.badapplesb/com.yyyywaiwai.badapplesb_0.1.1_iphoneos-arm64.deb",
+      "sha256": "ba25156017a740b58b971685d39b649d37dedba0c974d0e07a0b5b5cd4ac698d",
+      "size": 6176590
+    }
+  }
+}

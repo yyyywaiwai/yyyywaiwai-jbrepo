@@ -47,6 +47,9 @@ jobs:
             echo "::warning::No token was passed, so $TARGET imports $SOURCE@$TAG on its next scheduled sync."
             exit 0
           fi
-          gh api "repos/$TARGET/dispatches" -f event_type=publish-release \
-            -f "client_payload[source]=$SOURCE" -f "client_payload[tag]=$TAG"
+          if ! gh api "repos/$TARGET/dispatches" -f event_type=publish-release \
+              -f "client_payload[source]=$SOURCE" -f "client_payload[tag]=$TAG" >/dev/null; then
+            echo "::warning::Could not reach $TARGET (token expired or revoked?), so it imports $SOURCE@$TAG on its next scheduled sync."
+            exit 0
+          fi
           echo "Asked $TARGET to publish $SOURCE@$TAG: https://github.com/$TARGET/actions/workflows/publish.yml"

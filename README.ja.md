@@ -1,0 +1,65 @@
+# yyyywaiwai Repo
+
+[English](README.md) | 日本語
+
+脱獄 tweak を配布する APT リポジトリです。GitHub Pages から **https://repo.yyyywaiwai.com/** で公開しています。
+
+端末で https://repo.yyyywaiwai.com/ を開くと、Sileo や Zebra にソースを追加できます。
+
+## リリースが届くまで
+
+1. tweak のリポジトリで `v1.0.0` のようなタグを push すると、そのリポジトリの CI が `.deb` をビルドし、タグの GitHub Release に添付します。
+2. tweak 側のワークフローが [`request-publish.yml`](.github/workflows/request-publish.yml) を呼び、このリポジトリに `repository_dispatch`（`publish-release`）を送ります。
+3. [`publish.yml`](.github/workflows/publish.yml) がそのリリースの `.deb` をダウンロードし、アセットの digest と `<name>.deb.sha256`（あれば）で照合します。パッケージがその送信元リポジトリに登録されていることを確かめてから、ファイルを `debs/` に、リリースノートを `packages/<id>/releases/` にコミットし、サイトを生成し直してデプロイします。
+
+3 時間ごとの定期同期でも、登録済みの各送信元の最新リリースのうち未取り込みのものを取り込むため、dispatch が届かなかった場合も後から反映されます。GitHub は 60 日間動きのないリポジトリの定期実行を止めるので、止まった場合は Actions タブから有効に戻してください。
+
+公開済みのバージョンは差し替えません。パッケージ・バージョン・アーキテクチャが同じで中身が違うファイルの取り込みは、`force` を指定しない限り失敗します。`debs/` に残すのはパッケージとアーキテクチャごとに新しい `keep_versions` 個までで（[`repo.toml`](repo.toml) を参照）、古いバージョンの変更履歴は残ります。
+
+## 構成
+
+| パス | 内容 |
+| --- | --- |
+| `repo.toml` | リポジトリ名、URL、受け付けるアーキテクチャ、残すバージョン数 |
+| `packages/<id>/package.toml` | このパッケージを公開できる送信元リポジトリと、表示内容（英語・日本語のキャッチコピー・説明・スクリーンショット、アイコン、バナー、変更履歴ファイル） |
+| `packages/<id>/releases/*.json` | 取り込み時に書き込み: 各バージョンの送信元、タグ、日付、リリースノート、ファイル |
+| `debs/<id>/*.deb` | 取り込み時に書き込み: 公開中のパッケージ |
+| `site/` | 静的ファイル: スタイルシート、スクリプト、アイコン |
+| `scripts/jbrepo.py` | `build`・`ingest`・`sync`・`add` |
+
+`build` は `Packages`（無圧縮・`.gz`・`.bz2`・`.xz`・`.zst`）、`Release`、`sileo-featured.json`、トップページと、パッケージごとの HTML depiction（`depictions/<id>/`）と Sileo ネイティブ depiction（`depictions/<id>/sileo.json`）を生成します。
+
+## tweak を追加する
+
+1. `packages/<パッケージ ID>/package.toml` を作って `source = "<owner>/<repo>"` を書き、そこで指定するアイコン・バナー・スクリーンショットを置きます。[`com.yyyywaiwai.airquick`](packages/com.yyyywaiwai.airquick/package.toml) が一通りそろった例です。
+2. tweak のリポジトリで、タグのワークフローが `.deb`（必要なら `.deb.sha256` も）を GitHub Release に添付するようにし、その後に次のジョブを追加します。
+
+   ```yaml
+   jbrepo:
+     needs: release
+     uses: yyyywaiwai/yyyywaiwai-jbrepo/.github/workflows/request-publish.yml@main
+     secrets:
+       token: ${{ secrets.JBREPO_DISPATCH_TOKEN }}
+   ```
+
+3. tweak のリポジトリに Secret `JBREPO_DISPATCH_TOKEN` を登録します。Fine-grained personal access token で、Repository access を `yyyywaiwai/yyyywaiwai-jbrepo` だけにし、**Contents: Read and write** を付けたものです。未登録でも、リリースは定期同期で取り込まれます。
+
+すでにあるリリースを取り込むには、**Actions → Publish → Run workflow** で送信元リポジトリとタグを指定して実行します。ローカルでは次のとおりです。
+
+```sh
+python3 scripts/jbrepo.py ingest --source yyyywaiwai/AirQuickTweak --tag v1.0.0
+git add debs packages && git commit -m "publish: ..." && git push
+```
+
+GitHub でビルドしていないパッケージは `python3 scripts/jbrepo.py add path/to/package.deb` で追加できます。
+
+## ローカルで確認する
+
+```sh
+python3 scripts/jbrepo.py build
+python3 -m http.server -d _site 8000
+```
+
+APT インデックスと Sileo depiction 内のリンクは `repo.toml` の `url` を指します。HTML ページは相対リンクなのでローカルでも動きます。ページの URL に `?lang=en` または `?lang=ja` を付けると表示言語を指定できます。
+
+Python 3.11 以降と `dpkg-deb` が必要です。`ingest` と `sync` には認証済みの `gh` も必要です。

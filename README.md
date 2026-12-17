@@ -1,0 +1,65 @@
+# yyyywaiwai Repo
+
+English | [日本語](README.ja.md)
+
+APT repository for jailbreak tweaks, served from GitHub Pages at **https://repo.yyyywaiwai.com/**.
+
+Open https://repo.yyyywaiwai.com/ on the device to add the source to Sileo or Zebra.
+
+## How a release gets here
+
+1. A tweak repository pushes a tag such as `v1.0.0`. Its own CI builds the `.deb` and attaches it to the GitHub release of that tag.
+2. The tweak's workflow calls [`request-publish.yml`](.github/workflows/request-publish.yml), which sends a `repository_dispatch` (`publish-release`) to this repository.
+3. [`publish.yml`](.github/workflows/publish.yml) downloads the `.deb` assets of that release, checks them against the asset digest and any `<name>.deb.sha256` asset, checks that the package is registered for that source repository, commits the file to `debs/` and the release notes to `packages/<id>/releases/`, then rebuilds and deploys the site.
+
+A scheduled sync (every 3 hours) imports the latest release of every registered source that has not been imported yet, so a missed dispatch is picked up later. GitHub disables scheduled workflows in a repository with no activity for 60 days; re-enable it from the Actions tab if needed.
+
+A published version is never replaced: importing a different file with the same package, version and architecture fails unless `force` is set. Only the newest `keep_versions` files per package and architecture stay in `debs/` (see [`repo.toml`](repo.toml)); the changelog of older versions stays.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `repo.toml` | Repository name, URL, accepted architectures, number of versions kept |
+| `packages/<id>/package.toml` | Source repository allowed to publish the package, and how it is presented (tagline, description and screenshots in English and Japanese, icon, banner, changelog files) |
+| `packages/<id>/releases/*.json` | Written on import: source, tag, date, release notes and files of each version |
+| `debs/<id>/*.deb` | Written on import: the published packages |
+| `site/` | Static files: stylesheet, script, icons |
+| `scripts/jbrepo.py` | `build`, `ingest`, `sync` and `add` |
+
+`build` generates `Packages` (plain, `.gz`, `.bz2`, `.xz`, `.zst`), `Release`, `sileo-featured.json`, the home page, and for each package an HTML depiction (`depictions/<id>/`) and a Sileo native depiction (`depictions/<id>/sileo.json`).
+
+## Adding a tweak
+
+1. Create `packages/<package id>/package.toml` with `source = "<owner>/<repo>"`, and add the icon, banner and screenshots it refers to. [`com.yyyywaiwai.airquick`](packages/com.yyyywaiwai.airquick/package.toml) is a complete example.
+2. In the tweak repository, make the tag workflow attach the `.deb` (optionally with a `.deb.sha256`) to the GitHub release, then add a job after it:
+
+   ```yaml
+   jbrepo:
+     needs: release
+     uses: yyyywaiwai/yyyywaiwai-jbrepo/.github/workflows/request-publish.yml@main
+     secrets:
+       token: ${{ secrets.JBREPO_DISPATCH_TOKEN }}
+   ```
+
+3. Add the secret `JBREPO_DISPATCH_TOKEN` to the tweak repository: a fine-grained personal access token whose repository access is only `yyyywaiwai/yyyywaiwai-jbrepo`, with **Contents: Read and write**. Without it, releases are still imported by the scheduled sync.
+
+To import a release that already exists, run **Actions → Publish → Run workflow** with the source repository and tag, or locally:
+
+```sh
+python3 scripts/jbrepo.py ingest --source yyyywaiwai/AirQuickTweak --tag v1.0.0
+git add debs packages && git commit -m "publish: ..." && git push
+```
+
+Packages that are not built on GitHub can be added with `python3 scripts/jbrepo.py add path/to/package.deb`.
+
+## Local preview
+
+```sh
+python3 scripts/jbrepo.py build
+python3 -m http.server -d _site 8000
+```
+
+Links inside the APT index and the Sileo depictions point to `url` in `repo.toml`; the HTML pages use relative links and work locally. Append `?lang=en` or `?lang=ja` to a page URL to choose the language.
+
+Requires Python 3.11 or later and `dpkg-deb`; `ingest` and `sync` also need an authenticated `gh`.

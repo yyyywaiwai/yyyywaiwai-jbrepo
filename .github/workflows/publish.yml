@@ -1,0 +1,135 @@
+name: Publish
+
+# Imports .deb files from the GitHub releases of registered tweak repositories
+# (packages/*/package.toml `source`) and deploys the APT repository to Pages.
+#
+# - repository_dispatch "publish-release" {source, tag}: sent by
+#   request-publish.yml from a tweak repository after its release.
+# - schedule: picks up the latest release of every source that was missed.
+# - workflow_dispatch: import a release by hand, sync, or just rebuild.
+# - push to main: rebuild and deploy.
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [publish-release]
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Repository (owner/repo) to import a release from; empty to only rebuild
+        required: false
+        default: ''
+      tag:
+        description: Release tag; empty for the latest release
+        required: false
+        default: ''
+      sync:
+        description: Check every registered source for a new release instead
+        type: boolean
+        default: false
+      force:
+        description: Replace a published file that has the same version
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 */3 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  ingest:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Import packages
+        env:
+          # A token that can read private source repositories, if any.
+          GH_TOKEN: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
+          EVENT: ${{ github.event_name }}
+          SOURCE: ${{ github.event.client_payload.source || inputs.source }}
+          TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+          SYNC: ${{ inputs.sync }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          summary="$RUNNER_TEMP/changes.txt"
+          : > "$summary"
+          if [[ "$EVENT" == schedule || "$SYNC" == true ]]; then
+            python3 scripts/jbrepo.py sync --summary "$summary"
+          elif [[ -n "$SOURCE" ]]; then
+            args=(--source "$SOURCE" --summary "$summary")
+            [[ -n "$TAG" ]] && args+=(--tag "$TAG")
+            [[ "$FORCE" == true ]] && args+=(--force)
+            python3 scripts/jbrepo.py ingest "${args[@]}"
+          else
+            echo "Nothing to import; the site is rebuilt."
+          fi
+
+      - name: Commit and push
+        id: commit
+        run: |
+          if [[ -z "$(git status --porcelain -- debs packages)" ]]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A -- debs packages
+          changes="$RUNNER_TEMP/changes.txt"
+          { echo "publish: $(head -n 1 "$changes" | grep . || echo 'update package records')"; echo; cat "$changes"; } \
+            > "$RUNNER_TEMP/message.txt"
+          git commit -q -F "$RUNNER_TEMP/message.txt"
+          # Another import may have pushed first; replay on top of it.
+          for attempt in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((attempt * 4))
+            git pull -q --rebase origin main
+          done
+          echo "::error::Could not push after 5 attempts"
+          exit 1
+
+  deploy:
+    needs: ingest
+    if: >-
+      !cancelled() && needs.ingest.result != 'failure' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.ingest.outputs.changed == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # A newer pending deploy replaces an older one; both build from the
+    # branch tip, so nothing is lost.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Build site
+        run: python3 scripts/jbrepo.py build --out _site
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

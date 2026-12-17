@@ -1,0 +1,52 @@
+name: Request publish
+
+# Reusable workflow for tweak repositories. Call it after the job that creates
+# the GitHub release with the .deb assets:
+#
+#   jbrepo:
+#     needs: release
+#     uses: yyyywaiwai/yyyywaiwai-jbrepo/.github/workflows/request-publish.yml@main
+#     secrets:
+#       token: ${{ secrets.JBREPO_DISPATCH_TOKEN }}
+#
+# The token needs "Contents: Read and write" on the APT repository only
+# (a fine-grained personal access token). Without it the call succeeds with a
+# warning and the scheduled sync of the APT repository imports the release
+# later.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to publish; defaults to the tag that triggered the caller
+        type: string
+        default: ''
+      repository:
+        description: APT repository to notify
+        type: string
+        default: yyyywaiwai/yyyywaiwai-jbrepo
+    secrets:
+      token:
+        description: Token that may send repository_dispatch to the APT repository
+        required: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Ask the APT repository to import the release
+        env:
+          GH_TOKEN: ${{ secrets.token }}
+          TARGET: ${{ inputs.repository }}
+          SOURCE: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::warning::No token was passed, so $TARGET imports $SOURCE@$TAG on its next scheduled sync."
+            exit 0
+          fi
+          gh api "repos/$TARGET/dispatches" -f event_type=publish-release \
+            -f "client_payload[source]=$SOURCE" -f "client_payload[tag]=$TAG"
+          echo "Asked $TARGET to publish $SOURCE@$TAG: https://github.com/$TARGET/actions/workflows/publish.yml"

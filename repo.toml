@@ -1,0 +1,25 @@
+# Repository-wide settings. How each package is shown lives in
+# packages/<package id>/package.toml; the .deb files live in debs/.
+
+# Public base URL. It is written into every link of the generated site and
+# into the Packages index, so it must match the GitHub Pages custom domain.
+url = "https://repo.yyyywaiwai.com/"
+name = "yyyywaiwai Repo"
+maintainer = "yyyywaiwai"
+github = "yyyywaiwai/yyyywaiwai-jbrepo"
+tint = "#007aff"
+
+# Architectures accepted on ingest. iphoneos-arm64 = rootless,
+# iphoneos-arm64e = roothide, iphoneos-arm = rootful.
+architectures = ["iphoneos-arm64", "iphoneos-arm64e", "iphoneos-arm"]
+
+# Number of versions kept in debs/ per package and architecture when a new
+# one is ingested; older .deb files are removed (their changelog stays).
+# 0 keeps every version.
+keep_versions = 5
+
+[en]
+description = "Jailbreak tweaks by yyyywaiwai."
+
+[ja]
+description = "yyyywaiwai の脱獄 tweak 配布リポジトリです。"

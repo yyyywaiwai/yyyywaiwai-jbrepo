@@ -1,0 +1,54 @@
+# Presentation of com.yyyywaiwai.airquick. The .deb comes from the GitHub
+# Releases of `source`, and only that repository may publish this package.
+source = "yyyywaiwai/AirQuickTweak"
+icon = "icon.png"
+banner = "banner.jpg"
+featured = true
+tint = "#1f7cf6"
+
+# Per-language changelog files in the source repository. On ingest, the
+# "## <version>" section is read from each file at the release tag. Without
+# this table the body of the GitHub release is used.
+[changelog]
+en = "CHANGELOG.md"
+ja = "CHANGELOG.ja.md"
+
+[en]
+tagline = "Quick Share with Android, right in the stock AirDrop sheet"
+description = """
+AirQuick lets the stock AirDrop sheet send files to and receive files from Android devices over Quick Share, alongside normal AirDrop with Apple devices. It adds no app and no new buttons: nearby Android devices simply show up as AirDrop candidates.
+
+- Android devices with Quick Share appear in the stock AirDrop screen.
+- Transfers from Android are accepted in the stock AirDrop prompt. Receiving works while AirDrop is set to **Everyone**.
+- Progress is shown in the stock AirDrop progress UI.
+- Data moves over Wi-Fi: over the shared LAN when the Android device can be reached there, otherwise over the network the Android device creates for the transfer, so no common network is needed.
+- Optional device name for Quick Share only, and an option to remove the 10-minute limit on "Everyone".
+
+Settings are in **Settings → AirQuick**. Installing or updating restarts `sharingd` and `AirDrop`; no respring is needed, but a transfer in progress is interrupted.
+
+**Before installing:** transfers, save locations, stock UI behavior and device stability still have unresolved issues. Back up your data and make sure you know how to remove the package. Verified on iPhone 12 mini (iOS 17.0) and iPhone 6s (iOS 15.8.8); sending and receiving on iOS 16, 18, 26 and 27 have not been verified.
+"""
+screenshots = [
+  { file = "screenshots/en/01-send.png", alt = "Sending to an Android device from the AirDrop sheet" },
+  { file = "screenshots/en/02-receive.png", alt = "Accepting a transfer from Android in the AirDrop prompt" },
+]
+
+[ja]
+tagline = "純正 AirDrop の画面から Android と Quick Share で送受信"
+description = """
+AirQuick は、純正の AirDrop 画面から Android 端末と Quick Share で送受信できるようにする tweak です。Apple 端末との通常の AirDrop と併用できます。専用のアプリやボタンは追加せず、近くの Android 端末が AirDrop の候補として表示されます。
+
+- Quick Share 対応の Android 端末が、純正 AirDrop 画面の候補に表示されます。
+- Android からの受信は純正 AirDrop の承認画面で行います。受信は AirDrop の受信設定が **すべての人** のときに動作します。
+- 転送の進捗は純正 AirDrop の進捗表示に出ます。
+- データは Wi-Fi で送ります。共通の LAN で Android 端末に届く場合はその LAN を使い、届かない場合は Android 側が転送用に作るネットワークを使うため、共通のネットワークは不要です。
+- Quick Share 専用の端末名と、「すべての人」の 10 分制限の解除を任意で設定できます。
+
+設定は **設定 → AirQuick** にあります。インストール・更新時に `sharingd` と `AirDrop` を再起動します。respring は不要ですが、進行中の転送は中断されます。
+
+**導入前の注意:** 通信、保存先、純正 UI の状態、端末の安定性には未解決の点があります。データをバックアップし、削除手順を確認してから導入してください。実機で確認済みの構成は iPhone 12 mini（iOS 17.0）と iPhone 6s（iOS 15.8.8）です。iOS 16 / 18 / 26 / 27 での送受信は未検証です。
+"""
+screenshots = [
+  { file = "screenshots/ja/01-send.png", alt = "AirDrop の画面から Android に送信" },
+  { file = "screenshots/ja/02-receive.png", alt = "Android から届いた共有を AirDrop の通知で受け入れる" },
+]

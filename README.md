@@ -12,7 +12,7 @@ Open https://repo.yyyywaiwai.com/ on the device to add the source to Sileo or Ze
 2. The tweak's workflow calls [`request-publish.yml`](.github/workflows/request-publish.yml), which sends a `repository_dispatch` (`publish-release`) to this repository.
 3. [`publish.yml`](.github/workflows/publish.yml) downloads the `.deb` assets of that release, checks them against the asset digest and any `<name>.deb.sha256` asset, checks that the package is registered for that source repository, commits the file to `debs/` and the release notes to `packages/<id>/releases/`, then rebuilds and deploys the site.
 
-A scheduled sync (every 3 hours) imports the latest release of every registered source that has not been imported yet, so a missed dispatch is picked up later. GitHub disables scheduled workflows in a repository with no activity for 60 days; re-enable it from the Actions tab if needed.
+Scheduled sync checks all release pages every three hours and retries Pages even without changes. Failed releases are rolled back and retried on the next sync. Exit code 3 reports import failures while allowing CI to commit successful imports and mark the run failed separately. GitHub disables scheduled workflows in a repository with no activity for 60 days; re-enable it from the Actions tab if needed.
 
 A published version is never replaced: importing a different file with the same package, version and architecture fails unless `force` is set. Only the newest `keep_versions` files per package and architecture stay in `debs/` (see [`repo.toml`](repo.toml)); the changelog of older versions stays.
 

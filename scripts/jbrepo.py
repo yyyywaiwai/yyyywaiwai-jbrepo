@@ -4,7 +4,7 @@
   build   Generate the static site (APT index, depictions, web pages).
   og      Draw the link-preview cards with Chrome.
   ingest  Import the .deb files of a GitHub release of a registered source.
-  sync    Ingest the latest release of every registered source when it is new.
+  sync    Import missing releases from all registered sources.
   add     Import a local .deb file.
 
 Only the Python standard library, dpkg-deb and (for ingest/sync) the gh CLI
@@ -31,6 +31,7 @@ import sys
 import tempfile
 import tomllib
 import urllib.parse
+from contextlib import contextmanager
 from email.utils import formatdate
 from functools import cmp_to_key
 from pathlib import Path
@@ -272,6 +273,12 @@ def place_deb(deb: Path, repo: dict, metas: dict[str, dict], force: bool,
         raise RepoError(f"{deb.name}: architecture {arch} is not accepted (repo.toml)")
     digest = sha256_file(deb)
     target = DEBS / pid / deb_filename(control)
+    # The history survives pruning and still pins the original bytes.
+    history = record_path(pid, version)
+    if history.exists() and not force:
+        previous = json.loads(history.read_text()).get("files", {}).get(arch)
+        if previous is not None and previous["sha256"] != digest:
+            raise RepoError(f"{pid} {version} ({arch}): published sha256 differs")
     if target.exists():
         if sha256_file(target) == digest:
             log(f"{target.relative_to(ROOT)} already published")
@@ -322,16 +329,20 @@ def ingest(source: str, tag: str | None, force: bool = False) -> list[str]:
     ours = {pid: meta for pid, meta in metas.items() if meta.get("source") == source}
     if not ours:
         raise RepoError(f"no packages/*/package.toml has source = \"{source}\"")
-    path = f"repos/{source}/releases/" + (f"tags/{urllib.parse.quote(tag)}" if tag else "latest")
+    path = f"repos/{source}/releases/" + (f"tags/{urllib.parse.quote(tag, safe='')}" if tag else "latest")
     release = gh_json(path)
     if release is None:
         raise RepoError(f"{source}: release {tag or 'latest'} not found")
+    if tag and release["tag_name"] != tag:
+        raise RepoError(f"{source}: unexpected release tag")
     tag = release["tag_name"]
     if release.get("draft"):
         raise RepoError(f"{source}@{tag} is a draft")
     if release.get("prerelease") and not any(m.get("prerelease") for m in ours.values()):
         log(f"::notice::{source}@{tag} is a prerelease; skipped (set prerelease = true to accept)")
         return []
+    if release.get("prerelease"):
+        metas = {pid: m for pid, m in ours.items() if m.get("prerelease")}
     assets = {a["name"]: a for a in release.get("assets", [])}
     debs = [a for name, a in assets.items() if name.endswith(".deb")]
     if not debs:
@@ -350,8 +361,11 @@ def ingest(source: str, tag: str | None, force: bool = False) -> list[str]:
             if (asset.get("digest") or "").startswith("sha256:"):
                 expected.append(asset["digest"].split(":", 1)[1])
             sidecar = Path(tmp) / (asset["name"] + ".sha256")
-            if sidecar.exists():
-                expected.append(sidecar.read_text().split()[0])
+            if sidecar.name in assets:
+                fields = sidecar.read_text().split() if sidecar.is_file() else []
+                if not fields:
+                    raise RepoError(f"{source}@{tag}: missing or empty {sidecar.name}")
+                expected.append(fields[0])
             if any(e.lower() != digest for e in expected):
                 raise RepoError(f"{source}@{tag}: {asset['name']} does not match its sha256")
             result = place_deb(deb, repo, metas, force, source=source)
@@ -376,32 +390,84 @@ def ingest(source: str, tag: str | None, force: bool = False) -> list[str]:
     return changes
 
 
-def already_ingested(source: str, tag: str) -> bool:
-    for path in PACKAGES.glob("*/releases/*.json"):
-        record = json.loads(path.read_text())
-        if record.get("source") == source and record.get("tag") == tag:
-            return True
-    return False
+@contextmanager
+def release_transaction(pids: list[str]):
+    """Undo changes to this source, including pruning, before continuing sync."""
+    tmp = Path(tempfile.mkdtemp(dir=ROOT, prefix=".sync-"))
+    preserve = False
+    try:
+        paths = []
+        for pid in pids:
+            for path in (DEBS / pid, PACKAGES / pid / "releases"):
+                backup = tmp / path.relative_to(ROOT)
+                paths.append((path, backup))
+                if path.exists():
+                    # Non-force imports never overwrite existing .debs.
+                    shutil.copytree(path, backup, copy_function=(
+                        os.link if path.parent == DEBS else shutil.copy2))
+        try:
+            yield
+        except Exception:
+            try:
+                for path, backup in paths:
+                    if path.exists():
+                        shutil.rmtree(path)
+                    if backup.exists():
+                        backup.rename(path)
+            except OSError as error:
+                # Never let CI commit a partially restored checkout.
+                preserve = True
+                raise RuntimeError(f"sync rollback failed; backups in {tmp}") from error
+            raise
+    finally:
+        if not preserve:
+            shutil.rmtree(tmp)
 
 
-def sync() -> list[str]:
-    sources = sorted({m["source"] for m in load_packages().values() if m.get("source")})
+def missing_tags(source: str, known: set[str], prerelease: bool) -> list[str]:
+    tags = []
+    page = 1
+    while True:
+        releases = gh_json(f"repos/{source}/releases?per_page=100&page={page}")
+        if not isinstance(releases, list):
+            raise RepoError(f"cannot list releases on page {page}")
+        for release in releases:
+            if release.get("draft") or (release.get("prerelease") and not prerelease):
+                continue
+            tag = release["tag_name"]
+            if not isinstance(tag, str) or not tag:
+                raise RepoError("invalid release tag")
+            if tag not in known:
+                tags.append(tag)
+                known.add(tag)
+        if len(releases) < 100:
+            return tags
+        page += 1
+
+
+def sync() -> tuple[list[str], list[str]]:
+    packages = load_packages()
+    sources = sorted({m["source"] for m in packages.values() if m.get("source")})
     changes, failures = [], []
     for source in sources:
+        pids = [pid for pid, m in packages.items() if m.get("source") == source]
+        known = {r["tag"] for pid in pids for r in release_records(pid).values()
+                 if r.get("source") == source and r.get("tag")}
         try:
-            release = gh_json(f"repos/{source}/releases/latest")
-            if release is None:
-                log(f"{source}: no published release")
-            elif already_ingested(source, release["tag_name"]):
-                log(f"{source}@{release['tag_name']}: up to date")
-            else:
-                changes += ingest(source, release["tag_name"])
-        except RepoError as error:
+            tags = missing_tags(source, known, any(packages[p].get("prerelease") for p in pids))
+        except (RepoError, ValueError, KeyError, TypeError, AttributeError) as error:
             log(f"::error::{source}: {error}")
             failures.append(source)
-    if failures:
-        raise RepoError("sync failed for " + ", ".join(failures))
-    return changes
+            continue
+        for tag in reversed(tags):
+            try:
+                with release_transaction(pids):
+                    imported = ingest(source, tag)
+                changes.extend(imported)
+            except (RepoError, ValueError, KeyError, TypeError, AttributeError, FileNotFoundError) as error:
+                log(f"::error::{source}@{tag}: {error}")
+                failures.append(f"{source}@{tag}")
+    return changes, failures
 
 
 def add_local(deb: Path, notes: str | None, force: bool) -> list[str]:
@@ -1395,7 +1461,11 @@ def main() -> int:
         elif args.command == "ingest":
             write_summary(args.summary, ingest(args.source, args.tag or None, args.force))
         elif args.command == "sync":
-            write_summary(args.summary, sync())
+            changes, failures = sync()
+            write_summary(args.summary, changes)
+            if failures:
+                log("::error::sync failed for " + ", ".join(failures))
+                return 3  # Only completed releases remain. CI can commit and report separately.
         elif args.command == "og":
             write_summary(None, make_cards(args.force))
         elif args.command == "add":

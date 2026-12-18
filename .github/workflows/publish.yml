@@ -5,7 +5,7 @@ name: Publish
 #
 # - repository_dispatch "publish-release" {source, tag}: sent by
 #   request-publish.yml from a tweak repository after its release.
-# - schedule: picks up the latest release of every source that was missed.
+# - schedule: backfills missed releases and retries Pages even with no changes.
 # - workflow_dispatch: import a release by hand, sync, or just rebuild.
 # - push to main: rebuild and deploy.
 
@@ -47,10 +47,12 @@ jobs:
       contents: write
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
+      sync_failed: ${{ steps.import_packages.outputs.sync_failed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Import packages
+        id: import_packages
         env:
           # A token that can read private source repositories, if any.
           GH_TOKEN: ${{ secrets.SOURCE_READ_TOKEN || github.token }}
@@ -63,7 +65,11 @@ jobs:
           summary="$RUNNER_TEMP/changes.txt"
           : > "$summary"
           if [[ "$EVENT" == schedule || "$SYNC" == true ]]; then
-            python3 scripts/jbrepo.py sync --summary "$summary"
+            python3 scripts/jbrepo.py sync --summary "$summary" || {
+              status=$?
+              [[ "$status" == 3 ]] || exit "$status"
+              echo "sync_failed=true" >> "$GITHUB_OUTPUT"
+            }
           elif [[ -n "$SOURCE" ]]; then
             args=(--source "$SOURCE" --summary "$summary")
             [[ -n "$TAG" ]] && args+=(--tag "$TAG")
@@ -99,11 +105,22 @@ jobs:
           echo "::error::Could not push after 5 attempts"
           exit 1
 
+  report-sync-failure:
+    needs: ingest
+    if: needs.ingest.outputs.sync_failed == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::Some imports failed. See Import packages for sources and tags."
+          exit 1
+
   deploy:
     needs: ingest
     if: >-
       !cancelled() && needs.ingest.result != 'failure' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.ingest.outputs.changed == 'true')
+      (github.event_name == 'push' || github.event_name == 'schedule' ||
+       github.event_name == 'workflow_dispatch' || needs.ingest.outputs.changed == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

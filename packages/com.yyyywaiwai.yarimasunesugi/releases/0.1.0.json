@@ -1,0 +1,14 @@
+{
+  "version": "0.1.0",
+  "source": "yyyywaiwai/YarimasuneSugi",
+  "tag": "v0.1.0",
+  "url": "https://github.com/yyyywaiwai/YarimasuneSugi/releases/tag/v0.1.0",
+  "date": "2026-12-20T20:19:49Z",
+  "files": {
+    "iphoneos-arm64": {
+      "filename": "debs/com.yyyywaiwai.yarimasunesugi/com.yyyywaiwai.yarimasunesugi_0.1.0_iphoneos-arm64.deb",
+      "sha256": "7b68c0fd816359966c114895f27ac522a2202d69e40357a55cb8a25706bbabf4",
+      "size": 73362
+    }
+  }
+}

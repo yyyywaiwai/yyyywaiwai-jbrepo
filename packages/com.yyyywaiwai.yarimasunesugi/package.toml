@@ -1,0 +1,39 @@
+# Presentation of com.yyyywaiwai.yarimasunesugi. The .deb comes from the
+# GitHub Releases of `source`, and only that repository may publish it.
+source = "yyyywaiwai/YarimasuneSugi"
+icon = "icon.png"
+tint = "#9d4edd"
+
+[en]
+tagline = "Play any video on the Home Screen as a mosaic of your app icons"
+description = """
+YarimasuneSugi fills the iOS Home Screen with your installed app icons and plays any video with sound as a full-color icon mosaic. Long-press an empty area of the Home Screen for 10 seconds to start.
+
+- Matches each cell of the video frame to the closest app icon color in Oklab, with optional multi-level icon opacity to reproduce dark areas and flicker suppression across frames.
+- Add videos (`mp4`, `m4v`, `mov`, `3gp`) from Files or Photos in **Settings → YarimasuneSugi**, or place them directly in `/var/mobile/Library/YarimasuneSugi/Videos`. No video is bundled with the package.
+- Choose icon density (`Coarse` 40 / `Standard` 56 / `Fine` 72 / `Ultra-Fine` 96), same-icon adjacency tolerance (0–100%), orientation (`Auto` / `Portrait` / `Landscape`), and brightness reproduction.
+- Double-tap to stop. Locking the screen, opening the Cover Sheet, leaving the Home Screen, or reaching the end of the video also restores the Home Screen.
+
+Verified on iPhone 12 mini (iOS 17.0, Dopamine rootless / ElleKit). Conflicts with `com.yyyywaiwai.badapplesb` because both tweaks share the same activation gesture.
+"""
+screenshots = [
+  { file = "screenshots/01-playing.jpg", alt = "Playing a video on the Home Screen as a full-screen mosaic of app icons" },
+  { file = "screenshots/en/02-settings.jpg", alt = "YarimasuneSugi settings in the Settings app" },
+]
+
+[ja]
+tagline = "ホーム画面のアプリアイコンで好きな動画をモザイク再生"
+description = """
+YarimasuneSugi は、端末にインストールされているアプリアイコンをホーム画面いっぱいに敷き詰め、好きな動画を音声付きのアイコンモザイクで再生する SpringBoard 向けの rootless tweak です。ホーム画面の余白を 10 秒間長押しすると再生が始まります。
+
+- 動画の各セルの色に最も近いアプリアイコン（Oklab 色空間）を選んで並べます。暗い部分のアイコンを薄く表示する明暗再現や、フレーム間のちらつき抑制にも対応しています。
+- **設定 → YarimasuneSugi** からファイルや写真の動画（`mp4` / `m4v` / `mov` / `3gp`）を追加して選びます（`/var/mobile/Library/YarimasuneSugi/Videos` に直接置いた動画も選択可能）。パッケージに動画は同梱していません。
+- アイコンの細かさ（粗い 40 / 標準 56 / 細かい 72 / 極細 96）、同じアイコンの隣接許容度（0〜100%）、向き（自動 / 縦 / 横）、明るさの再現を設定できます。
+- ダブルタップで終了します。画面ロック、カバーシートの表示、ホーム画面からの移動、動画の終了でも元のホーム画面に戻ります。
+
+iPhone 12 mini（iOS 17.0 / Dopamine rootless / ElleKit）で動作を確認しています。発動操作が同じため `com.yyyywaiwai.badapplesb` とは同時にインストールできません。
+"""
+screenshots = [
+  { file = "screenshots/01-playing.jpg", alt = "ホーム画面いっぱいのアプリアイコンで動画をモザイク再生している様子" },
+  { file = "screenshots/ja/02-settings.jpg", alt = "設定アプリの YarimasuneSugi 設定画面" },
+]

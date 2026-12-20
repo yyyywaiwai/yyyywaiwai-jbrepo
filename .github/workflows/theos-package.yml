@@ -21,8 +21,10 @@ name: Theos package
 #       secrets:
 #         jbrepo-token: ${{ secrets.JBREPO_DISPATCH_TOKEN }}
 #
-# The tag must be v followed by the Version in control. Release notes come
-# from the "## <version>" section of the changelog file when it has one.
+# Pass `with: { sdk: iPhoneOS16.5.sdk }` when the project links private
+# frameworks from theos/sdks. The tag must be v followed by the Version in
+# control. Release notes come from the "## <version>" section of the changelog
+# file when it has one.
 
 on:
   workflow_call:
@@ -35,6 +37,18 @@ on:
         description: Theos commit to build with
         type: string
         default: 304e0799973e8145f32e4ca2de6c747a84b758ce
+      sdk:
+        description: Patched SDK from theos/sdks (for example iPhoneOS16.5.sdk)
+        type: string
+        default: ''
+      sdks-ref:
+        description: Release tag of theos/sdks when sdk is set
+        type: string
+        default: master-146e41f
+      sdk-sha256:
+        description: Expected SHA-256 of <sdk>.tar.xz when sdk is set
+        type: string
+        default: ''
       brew-packages:
         description: Extra Homebrew packages for the build
         type: string
@@ -92,6 +106,24 @@ jobs:
           # shellcheck disable=SC2086 # EXTRA is a list of package names
           brew install ldid dpkg make xz $EXTRA
           xcodebuild -version
+
+      - name: Install patched SDK
+        if: inputs.sdk != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDK: ${{ inputs.sdk }}
+          SDKS_REF: ${{ inputs.sdks-ref }}
+          SDK_SHA256: ${{ inputs.sdk-sha256 }}
+        run: |
+          sdk="${SDK%.sdk}.sdk"
+          [[ "$sdk" =~ ^[A-Za-z]+[0-9.]+\.sdk$ ]] || { echo "::error::Invalid SDK name: $SDK"; exit 1; }
+          archive="$RUNNER_TEMP/$sdk.tar.xz"
+          gh release download "$SDKS_REF" -R theos/sdks -p "$sdk.tar.xz" -D "$RUNNER_TEMP"
+          if [[ -n "$SDK_SHA256" ]]; then
+            echo "$SDK_SHA256  $archive" | shasum -a 256 -c -
+          fi
+          tar -xJf "$archive" -C "$THEOS/sdks"
+          rm -f "$archive"
 
       - name: Build package
         env:

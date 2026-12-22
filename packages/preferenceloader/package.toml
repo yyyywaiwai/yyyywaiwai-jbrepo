@@ -1,6 +1,10 @@
 source = "yyyywaiwai/preferenceloader"
 icon = "icon.png"
 
+[changelog]
+en = "CHANGELOG.md"
+ja = "CHANGELOG.ja.md"
+
 [en]
 tagline = "Open tweak preferences directly from Settings on iOS 27"
 description = """

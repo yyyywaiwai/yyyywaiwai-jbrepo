@@ -23,7 +23,8 @@ name: Theos package
 #
 # Pass `with: { sdk: iPhoneOS16.5.sdk }` when the project links private
 # frameworks from theos/sdks. The tag must be v followed by the Version in
-# control. Release notes come from the "## <version>" section of the changelog
+# control, replacing ~ with _ because Git forbids ~ in refs. Release notes
+# come from the "## <version>" section of the changelog
 # file when it has one.
 
 on:
@@ -88,7 +89,8 @@ jobs:
         if: github.ref_type == 'tag'
         run: |
           version=$(awk -F': *' '$1=="Version"{print $2; exit}' control)
-          [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match Version $version in control"; exit 1; }
+          expected="v${version//\~/_}"
+          [[ "$GITHUB_REF_NAME" == "$expected" ]] || { echo "::error::Expected tag $expected for Version $version in control"; exit 1; }
 
       - name: Check out Theos
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -167,7 +169,7 @@ jobs:
           CHANGELOG: ${{ inputs.changelog }}
         run: |
           sha256sum -c ./*.deb.sha256
-          version=${GITHUB_REF_NAME#v}
+          version=$(dpkg-deb -f ./*.deb Version)
           notes=()
           if [[ -n "$CHANGELOG" ]] && gh api -H "Accept: application/vnd.github.raw+json" \
               "repos/$GH_REPO/contents/$CHANGELOG?ref=$GITHUB_REF_NAME" > changelog.md 2>/dev/null; then

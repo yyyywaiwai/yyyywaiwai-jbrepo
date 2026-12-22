@@ -360,7 +360,8 @@ def ingest(source: str, tag: str | None, force: bool = False) -> list[str]:
             control, file_info, changed = result
             pid = control["Package"]
             placed[pid] = control
-            if control["Version"].split(":", 1)[-1] not in (tag, tag.removeprefix("v")):
+            tag_version = control["Version"].split(":", 1)[-1].replace("~", "_")
+            if tag_version not in (tag, tag.removeprefix("v")):
                 log(f"::warning::{asset['name']}: version {control['Version']} differs from tag {tag}")
             extra = {"source": source, "tag": tag, "url": release.get("html_url"),
                      "date": release.get("published_at")}

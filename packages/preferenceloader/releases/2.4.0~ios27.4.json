@@ -1,0 +1,18 @@
+{
+  "version": "2.4.0~ios27.4",
+  "source": "yyyywaiwai/preferenceloader",
+  "tag": "v2.4.0_ios27.4",
+  "url": "https://github.com/yyyywaiwai/preferenceloader/releases/tag/v2.4.0_ios27.4",
+  "date": "2026-12-22T05:02:07Z",
+  "notes": {
+    "en": "- Keep the last tweak above the bottom search bar so the entire row responds to taps.\n- Restore the scroll position when returning to the bottom of the Settings list.",
+    "ja": "- 「設定」の末尾にある tweak が下部の検索バーと重ならないようにし、行の下端をタップしても開けるようにしました。\n- 一覧の末尾から tweak の設定を開いて戻ったときに、スクロール位置を維持するようにしました。"
+  },
+  "files": {
+    "iphoneos-arm64": {
+      "filename": "debs/preferenceloader/preferenceloader_2.4.0~ios27.4_iphoneos-arm64.deb",
+      "sha256": "cfc00dfcb0a008ba0b4ae17e24f27d6c3cd4f1d8bc77a85111896ea9bb14197d",
+      "size": 42970
+    }
+  }
+}

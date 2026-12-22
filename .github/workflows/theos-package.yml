@@ -138,9 +138,12 @@ jobs:
           [[ "$version" == "$(awk -F': *' '$1=="Version"{print $2; exit}' control)" ]]
           dpkg-deb -f "$package"
           mkdir -p "$RUNNER_TEMP/dist"
-          cp "$package" "$RUNNER_TEMP/dist/"
+          # GitHub Releases rewrites ~ to . in asset names. Match it in the checksum.
+          asset=${package##*/}
+          asset=${asset//\~/.}
+          cp "$package" "$RUNNER_TEMP/dist/$asset"
           cd "$RUNNER_TEMP/dist"
-          shasum -a 256 "${package##*/}" > "${package##*/}.sha256"
+          shasum -a 256 "$asset" > "$asset.sha256"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

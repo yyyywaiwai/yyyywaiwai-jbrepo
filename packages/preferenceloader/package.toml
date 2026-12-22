@@ -1,0 +1,28 @@
+source = "yyyywaiwai/preferenceloader"
+icon = "icon.png"
+
+[en]
+tagline = "Open tweak preferences directly from Settings on iOS 27"
+description = """
+This rootless fork of PreferenceLoader lists each tweak below the last system entry in Settings. Tap a tweak to open its preferences without going through a separate Tweaks menu.
+
+In compact layouts, tap Back once from a tweak’s main page to return to Settings. In two-column layouts, select another tweak in the sidebar to switch panes, even from a subpage.
+
+This package replaces the installed `preferenceloader` and includes `libprefs` for arm64 and arm64e. Quit and reopen Settings after installation.
+"""
+screenshots = [
+  { file = "screenshots/01-settings.png", alt = "AppData, Cylinder Reborn and PowerSelector at the bottom of Settings" },
+]
+
+[ja]
+tagline = "iOS 27 の「設定」から各 tweak の設定を直接開けます"
+description = """
+iOS 27 に対応した rootless 版の PreferenceLoader です。「設定」の標準項目の下に各 tweak が並びます。専用メニューを経由せず、一覧から目的の tweak をタップして設定を開けます。
+
+1 列表示では、各 tweak の最初の画面で「戻る」を 1 回タップすると一覧に戻ります。2 列表示では、サブページを開いているときも、サイドバーで別の tweak を選ぶと右側の画面が切り替わります。
+
+既存の `preferenceloader` を置き換えます。arm64・arm64e 用の `libprefs` を同梱しています。インストール後は「設定」を終了して開き直してください。
+"""
+screenshots = [
+  { file = "screenshots/01-settings.png", alt = "「設定」の末尾に並ぶ AppData、Cylinder Reborn、PowerSelector" },
+]

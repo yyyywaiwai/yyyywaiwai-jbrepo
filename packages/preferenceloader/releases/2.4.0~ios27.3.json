@@ -1,0 +1,17 @@
+{
+  "version": "2.4.0~ios27.3",
+  "source": "yyyywaiwai/preferenceloader",
+  "url": "https://github.com/yyyywaiwai/preferenceloader/tree/8856650905b80eb49ca9a07d1245a4b559413738",
+  "date": "2026-12-22T03:57:23Z",
+  "notes": {
+    "en": "Grouped tweak entries in compact layouts and fixed a blank screen when returning to Settings.",
+    "ja": "1 列表示で各 tweak の項目をひとまとめにし、「戻る」をタップすると空白の画面が表示される問題を修正しました。"
+  },
+  "files": {
+    "iphoneos-arm64": {
+      "filename": "debs/preferenceloader/preferenceloader_2.4.0~ios27.3_iphoneos-arm64.deb",
+      "sha256": "124e7f469a436ea2c260fedd259e8db0ae89f91c9176fc2d71bc407035b92294",
+      "size": 41620
+    }
+  }
+}

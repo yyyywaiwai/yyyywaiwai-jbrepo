@@ -450,8 +450,8 @@ html[data-lang="ja"] .segmented::before {
 }
 
 .app-row .capsule.with-icon {
-  padding-right: 13px;
-  font-size: 15px;
+  padding-right: 10px;
+  font-size: 14px;
 }
 
 .app-row-actions {
@@ -1198,8 +1198,7 @@ details[open] .chevron-down {
   }
 
   .app-row .capsule.with-icon {
-    padding: 0 10px;
-    font-size: 14px;
+    padding-left: 10px;
   }
 }
 

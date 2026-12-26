@@ -1259,7 +1259,7 @@ def sileo_depiction(repo: dict, pkg: Package) -> dict:
         return {"class": "DepictionTableTextView", "title": title, "text": text}
 
     details = description("en") + screenshots("en") + [{"class": "DepictionSeparatorView"}]
-    details += [row("Version", version), row("Compatibility", compatibility(pkg, "en")),
+    details += [row("Version", version), row("Downloads", "—"), row("Compatibility", compatibility(pkg, "en")),
                 row("Jailbreak", jailbreak(pkg)), row("Size", human_size(pkg.latest.size))]
     if pkg.date(version):
         details.append(row("Updated", pkg.date(version)))
@@ -1272,7 +1272,7 @@ def sileo_depiction(repo: dict, pkg: Package) -> dict:
         tabs.append({"tabname": "Changelog", "class": "DepictionStackView", "views": changes})
     if pkg.meta.get("ja"):
         ja = description("ja") + screenshots("ja") + [{"class": "DepictionSeparatorView"}]
-        ja += [row("バージョン", version), row("互換性", compatibility(pkg, "ja"))]
+        ja += [row("バージョン", version), row("ダウンロード数", "—"), row("互換性", compatibility(pkg, "ja"))]
         ja_changes = changelog("ja", 5)
         if ja_changes:
             ja += [{"class": "DepictionSeparatorView"},
@@ -1296,7 +1296,7 @@ def packages_index(repo: dict, packages: list[Package]) -> str:
             fields.update({
                 "Filename": deb.filename, "Size": str(deb.size),
                 "MD5sum": deb.md5, "SHA1": deb.sha1, "SHA256": deb.sha256,
-                "Depiction": base, "SileoDepiction": base + "sileo.json",
+                "Depiction": base, "SileoDepiction": url_of(repo, "debs", pkg.pid, "sileo.json"),
             })
             if pkg.has("banner"):
                 fields["Header"] = base + urllib.parse.quote(pkg.meta["banner"])
@@ -1354,6 +1354,8 @@ def build(out: Path) -> None:
                 log(f"drew {dest.relative_to(out)}/og.png")
         (dest / "index.html").write_text(render_depiction(repo, pkg, [p for p in packages if p is not pkg]))
         write_json(dest / "sileo.json", sileo_depiction(repo, pkg))
+        # Keep the old URL for cached indexes. Only /debs/* runs through the counter.
+        shutil.copyfile(dest / "sileo.json", out / "debs" / pkg.pid / "sileo.json")
 
     files = compressed(packages_index(repo, packages).encode())
     for name, data in files.items():

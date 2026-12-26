@@ -15,9 +15,38 @@ async function count(db, path) {
   ).bind(match[1]).run();
 }
 
+async function sileo(request, db, packageId) {
+  // A Pages ETag only covers the static template, not the live count.
+  const response = await fetch(request.url, { redirect: "manual" });
+  if (response.status !== 200 || !response.headers.get("Content-Type")?.includes("application/json")) {
+    return response;
+  }
+  const headers = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" };
+  let total;
+  try {
+    total = await db.prepare("SELECT total FROM downloads WHERE package = ?1")
+      .bind(decodeURIComponent(packageId)).first("total") ?? 0;
+  } catch (error) {
+    console.error({ message: error.message });
+    return new Response(response.body, { headers });
+  }
+  const depiction = await response.json();
+  for (const tab of depiction.tabs) {
+    for (const row of tab.views) {
+      if (row.class === "DepictionTableTextView" && (row.title === "Downloads" || row.title === "ダウンロード数")) {
+        row.text = total.toLocaleString("en-US");
+      }
+    }
+  }
+  return Response.json(depiction, { headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
+    const depiction = /^\/debs\/([^/]+)\/sileo\.json$/.exec(path);
+    if (depiction && request.method === "GET") return sileo(request, env.DB, depiction[1]);
+
     if (path === "/debs/downloads.json") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });

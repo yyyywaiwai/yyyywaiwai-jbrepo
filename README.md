@@ -28,13 +28,15 @@ A published version is never replaced: importing a different file with the same 
 | `worker/` | Cloudflare Worker and D1 schema for per-package download counts |
 | `scripts/jbrepo.py` | `build`, `og`, `ingest`, `sync` and `add` |
 
-`build` generates `Packages` (plain, `.gz`, `.bz2`, `.xz`, `.zst`), `Release`, `sileo-featured.json`, the home page, and for each package an HTML depiction (`depictions/<id>/`) and a Sileo native depiction (`depictions/<id>/sileo.json`).
+`build` generates `Packages` (plain, `.gz`, `.bz2`, `.xz`, `.zst`), `Release`, `sileo-featured.json`, the home page, and for each package an HTML depiction (`depictions/<id>/`) and a Sileo native depiction (`debs/<id>/sileo.json`). The old path `depictions/<id>/sileo.json` stays available for cached indexes.
 
 `og` draws, with Chrome, the pictures shown when a link is shared (`packages/<id>/og.png` and `site/og.png`). For a package without one, the build draws it when Chrome is available and otherwise uses the banner or the icon.
 
 ## Download counts
 
-The web list and package pages show totals since December 26, 2026, across all versions and architectures of each package ID. Packages missing from the [JSON totals](https://repo.yyyywaiwai.com/debs/downloads.json) start at zero.
+The web list, package pages and Sileo's Details and 日本語 tabs show totals since December 26, 2026, across all versions and architectures of each package ID. Packages missing from the [JSON totals](https://repo.yyyywaiwai.com/debs/downloads.json) start at zero.
+
+Refresh sources in Sileo to pick up the new `SileoDepiction` URL. The Worker reads the package total when Sileo requests its depiction. The static preview and the fallback served when D1 is unavailable show “—” instead of a count.
 
 Each GET served by this repo for a whole `.deb` (200 or a full-range 206) counts once, including repeat downloads from clients such as Sileo and Zebra. This measures responses, not completed transfers or installations. Page views, HEAD requests, partial chunks and direct GitHub Release downloads do not count.
 

@@ -28,13 +28,15 @@
 | `worker/` | パッケージごとのダウンロード数を集計する Cloudflare Worker と D1 のテーブル定義 |
 | `scripts/jbrepo.py` | `build`・`og`・`ingest`・`sync`・`add` |
 
-`build` は `Packages`（無圧縮・`.gz`・`.bz2`・`.xz`・`.zst`）、`Release`、`sileo-featured.json`、トップページと、パッケージごとの HTML depiction（`depictions/<id>/`）と Sileo ネイティブ depiction（`depictions/<id>/sileo.json`）を生成します。
+`build` は `Packages`（無圧縮・`.gz`・`.bz2`・`.xz`・`.zst`）、`Release`、`sileo-featured.json`、トップページと、パッケージごとの HTML depiction（`depictions/<id>/`）と Sileo ネイティブ depiction（`debs/<id>/sileo.json`）を生成します。古いインデックス用に `depictions/<id>/sileo.json` も残します。
 
 `og` は、リンクを共有したときに表示するプレビュー画像（`packages/<id>/og.png` と `site/og.png`）を Chrome で描きます。画像がないパッケージは、Chrome が使えればビルド時に描き、使えなければバナーかアイコンを使います。
 
 ## ダウンロード数
 
-Web の一覧と詳細ページには、2026 年 12 月 26 日の計測開始以降の累計を表示します。バージョンやアーキテクチャが違っても、パッケージ ID が同じなら合算します。[集計結果（JSON）](https://repo.yyyywaiwai.com/debs/downloads.json) にまだないパッケージは 0 件です。
+Web の一覧・詳細ページと Sileo のパッケージ詳細（「Details」「日本語」タブ）に、2026 年 12 月 26 日の計測開始以降の累計を表示します。バージョンやアーキテクチャが違っても、パッケージ ID が同じなら合算します。[集計結果（JSON）](https://repo.yyyywaiwai.com/debs/downloads.json) にまだないパッケージは 0 件です。
+
+Sileo でソースを更新すると、新しい `SileoDepiction` の URL が反映されます。詳細の取得時に Worker がそのパッケージの累計を読み込みます。集計に接続できないときやローカルの静的プレビューでは、件数を「—」と表示します。
 
 Sileo や Zebra などからの GET に対し、このリポジトリが `.deb` 全体を返す応答（200 または全範囲の 206）を 1 件と数えます。再ダウンロードも含みます。インストールの成否や端末への転送完了は判定しません。ページの閲覧、HEAD、ファイルの一部だけを返す応答、GitHub Releases からの直接ダウンロードは対象外です。
 

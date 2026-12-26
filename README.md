@@ -25,11 +25,22 @@ A published version is never replaced: importing a different file with the same 
 | `packages/<id>/releases/*.json` | Written on import: source, tag, date, release notes and files of each version |
 | `debs/<id>/*.deb` | Written on import: the published packages |
 | `site/` | Static files: stylesheet, script, icons |
+| `worker/` | Cloudflare Worker and D1 schema for per-package download counts |
 | `scripts/jbrepo.py` | `build`, `og`, `ingest`, `sync` and `add` |
 
 `build` generates `Packages` (plain, `.gz`, `.bz2`, `.xz`, `.zst`), `Release`, `sileo-featured.json`, the home page, and for each package an HTML depiction (`depictions/<id>/`) and a Sileo native depiction (`depictions/<id>/sileo.json`).
 
 `og` draws, with Chrome, the pictures shown when a link is shared (`packages/<id>/og.png` and `site/og.png`). For a package without one, the build draws it when Chrome is available and otherwise uses the banner or the icon.
+
+## Download counts
+
+The web list and package pages show totals since December 26, 2026, across all versions and architectures of each package ID. Packages missing from the [JSON totals](https://repo.yyyywaiwai.com/debs/downloads.json) start at zero.
+
+Each GET served by this repo for a whole `.deb` (200 or a full-range 206) counts once, including repeat downloads from clients such as Sileo and Zebra. This measures responses, not completed transfers or installations. Page views, HEAD requests, partial chunks and direct GitHub Release downloads do not count.
+
+Cloudflare proxies `repo.yyyywaiwai.com` and routes only `/debs/*` to the Worker. A cache rule bypasses the Cloudflare cache for `/Release` and `/Packages*` on this host to keep the APT indexes and their checksums in sync across deployments.
+
+The D1 database `jbrepo-downloads` stores only package IDs and totals. Apply [schema.sql](worker/schema.sql) once to initialize it. To update the Worker, run `npm ci && npm test && npm run deploy` in `worker/`. Adding or updating packages does not require a Worker deployment.
 
 ## Adding a tweak
 
@@ -68,7 +79,7 @@ Requires Python 3.11 or later and `dpkg-deb`; `ingest` and `sync` also need an a
 
 ## License
 
-The code of this repository (`scripts/`, `.github/`, `site/` and the configuration files) is released under the [MIT License](LICENSE). It does not cover:
+The code of this repository (`scripts/`, `.github/`, `site/`, `worker/` and the configuration files) is released under the [MIT License](LICENSE). It does not cover:
 
 - the packages in `debs/`, which are distributed under the licenses of their own projects;
 - `packages/`, the descriptions, icons, screenshots and preview pictures of each package, which belong to that package's project;

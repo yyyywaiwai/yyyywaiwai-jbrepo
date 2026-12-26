@@ -869,6 +869,9 @@ def package_icon(pkg: Package, prefix: str, size: int) -> str:
 SYM_COPY = ('<svg class="sym copy" viewBox="0 0 22 22" aria-hidden="true"><g fill="none" stroke="currentColor" '
             'stroke-width="1.8"><rect x="7" y="7" width="12.5" height="12.5" rx="3"/><path d="M15 4.6A2.8 2.8 0 0 0 '
             '12.3 2.5H5.3A2.8 2.8 0 0 0 2.5 5.3v7A2.8 2.8 0 0 0 4.6 15"/></g></svg>')
+SYM_DOWNLOAD = ('<svg class="sym" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">'
+                '<path d="M8 1v9m-4-4 4 4 4-4M2 11v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2" '
+                'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 
 def manager_icon(root: str, name: str) -> str:
@@ -917,7 +920,13 @@ def app_rows(packages: list[Package], prefix: str) -> str:
               <span class="app-row-subtitle">{i18n(e(pkg.text('en', 'tagline')), e(pkg.text('ja', 'tagline')))}</span>
             </span>
           </a>
-          {install_button(pkg, prefix)}
+          <div class="app-row-actions">
+            {install_button(pkg, prefix)}
+            <span class="download-count" hidden>{SYM_DOWNLOAD}
+              <span class="visually-hidden">{i18n("Downloads: ", "ダウンロード数：")}</span>
+              <span data-downloads="{e(pkg.pid)}"></span>
+            </span>
+          </div>
         </li>""")
     return f'<ul class="app-list">{"".join(rows)}</ul>'
 
@@ -1027,6 +1036,7 @@ def render_depiction(repo: dict, pkg: Package, others: list[Package]) -> str:
     compat_custom = (pkg.meta.get("en") or {}).get("compatibility")
     stats = [
         (i18n("Version", "バージョン"), e(version), e(date) if date else "&nbsp;"),
+        (i18n("Downloads", "ダウンロード数"), f'<span data-downloads="{e(pkg.pid)}">—</span>', i18n("All versions", "累計")),
         (i18n("Compatibility", "互換性"),
          e(compat_custom) if compat_custom or not min_ios else e(min_ios.group(1)) + "+", compat_sub),
         (i18n("Jailbreak", "脱獄環境"), e(jailbreak_short(pkg)), e(", ".join(a.removeprefix("iphoneos-") for a in archs))),

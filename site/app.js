@@ -145,4 +145,24 @@
       }
     });
   });
+
+  // One request for all rows, including repeated packages in Latest Releases.
+  var counters = document.querySelectorAll("[data-downloads]");
+  if (counters.length) {
+    fetch(new URL("debs/downloads.json", document.currentScript.src))
+      .then(function (response) {
+        if (response.ok) return response.json();
+      })
+      .then(function (counts) {
+        if (!counts || typeof counts !== "object" || Array.isArray(counts)) return;
+        counters.forEach(function (node) {
+          var id = node.getAttribute("data-downloads");
+          var count = Object.prototype.hasOwnProperty.call(counts, id) ? counts[id] : 0;
+          if (!Number.isSafeInteger(count) || count < 0) return;
+          node.textContent = count.toLocaleString(root.lang);
+          node.parentElement.hidden = false;
+        });
+      })
+      .catch(function () {}); // Keep the static page usable when the counter is offline.
+  }
 })();

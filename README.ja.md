@@ -25,11 +25,22 @@
 | `packages/<id>/releases/*.json` | 取り込み時に書き込み: 各バージョンの送信元、タグ、日付、リリースノート、ファイル |
 | `debs/<id>/*.deb` | 取り込み時に書き込み: 公開中のパッケージ |
 | `site/` | 静的ファイル: スタイルシート、スクリプト、アイコン |
+| `worker/` | パッケージごとのダウンロード数を集計する Cloudflare Worker と D1 のテーブル定義 |
 | `scripts/jbrepo.py` | `build`・`og`・`ingest`・`sync`・`add` |
 
 `build` は `Packages`（無圧縮・`.gz`・`.bz2`・`.xz`・`.zst`）、`Release`、`sileo-featured.json`、トップページと、パッケージごとの HTML depiction（`depictions/<id>/`）と Sileo ネイティブ depiction（`depictions/<id>/sileo.json`）を生成します。
 
 `og` は、リンクを共有したときに表示するプレビュー画像（`packages/<id>/og.png` と `site/og.png`）を Chrome で描きます。画像がないパッケージは、Chrome が使えればビルド時に描き、使えなければバナーかアイコンを使います。
+
+## ダウンロード数
+
+Web の一覧と詳細ページには、2026 年 12 月 26 日の計測開始以降の累計を表示します。バージョンやアーキテクチャが違っても、パッケージ ID が同じなら合算します。[集計結果（JSON）](https://repo.yyyywaiwai.com/debs/downloads.json) にまだないパッケージは 0 件です。
+
+Sileo や Zebra などからの GET に対し、このリポジトリが `.deb` 全体を返す応答（200 または全範囲の 206）を 1 件と数えます。再ダウンロードも含みます。インストールの成否や端末への転送完了は判定しません。ページの閲覧、HEAD、ファイルの一部だけを返す応答、GitHub Releases からの直接ダウンロードは対象外です。
+
+Cloudflare で `repo.yyyywaiwai.com` のプロキシを有効にし、`/debs/*` だけを Worker に通します。更新時に APT インデックスとチェックサムがずれないよう、同ホストの `/Release` と `/Packages*` は Cloudflare のキャッシュ対象から外します。
+
+D1 の `jbrepo-downloads` に保存するのはパッケージ ID と累計だけです。初回は [schema.sql](worker/schema.sql) を適用します。Worker の更新は `worker/` で `npm ci && npm test && npm run deploy` を実行します。パッケージの追加や更新では Worker の再デプロイは不要です。
 
 ## tweak を追加する
 
@@ -68,7 +79,7 @@ Python 3.11 以降と `dpkg-deb` が必要です。`ingest` と `sync` には認
 
 ## ライセンス
 
-このリポジトリのコード（`scripts/`、`.github/`、`site/` と設定ファイル）は [MIT License](LICENSE) で公開しています。次のものは対象外です。
+このリポジトリのコード（`scripts/`、`.github/`、`site/`、`worker/` と設定ファイル）は [MIT License](LICENSE) で公開しています。次のものは対象外です。
 
 - `debs/` のパッケージ。それぞれのプロジェクトのライセンスで配布しています。
 - `packages/` にある各パッケージの説明、アイコン、スクリーンショット、プレビュー画像。各パッケージのプロジェクトに属します。
